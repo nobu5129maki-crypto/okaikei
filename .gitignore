@@ -1,0 +1,10 @@
+node_modules
+dist
+*.local
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.key
+*rsa*
+commitmsg.txt
