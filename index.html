@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="おかいけい" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#1b2454" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=18" />
+  <link rel="stylesheet" href="app.css?v=19" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -30,6 +33,18 @@
       <button type="button" class="tab tab-sub" data-view="menu">メニュー</button>
     </nav>
   </header>
+
+  <div id="installBanner" class="install-banner" hidden>
+    <div class="install-banner-text">
+      <strong>スマホにインストール</strong>
+      <p id="installBannerDesc">ホーム画面からアプリのように開けます</p>
+    </div>
+    <div class="install-banner-actions">
+      <button type="button" id="installAppBtn" class="primary-btn install-banner-btn" hidden>インストール</button>
+      <button type="button" id="installIosBtn" class="secondary-btn install-banner-btn" hidden>iPhoneの手順</button>
+      <button type="button" id="dismissInstallBtn" class="text-btn install-dismiss" aria-label="閉じる">×</button>
+    </div>
+  </div>
 
   <main>
     <section id="view-order" class="view is-active">
@@ -249,6 +264,19 @@
     </div>
   </div>
 
-  <script src="app.js?v=18"></script>
+  <div id="installHelpModal" class="modal" hidden>
+    <div class="modal-card install-help-card">
+      <h2>ホーム画面に追加（iPhone）</h2>
+      <ol class="install-help-steps">
+        <li>iPhone では <strong>Safari</strong> でこのページを開きます</li>
+        <li>下の <strong>共有</strong> ボタン（□↑）をタップ</li>
+        <li><strong>ホーム画面に追加</strong> を選び、追加を押します</li>
+      </ol>
+      <p class="install-help-note">追加後はホーム画面のアイコンから「おかいけい」を開けます（アドレスバーなしで使えます）。</p>
+      <button type="button" id="closeInstallHelpBtn" class="primary-btn">OK</button>
+    </div>
+  </div>
+
+  <script src="app.js?v=19"></script>
 </body>
 </html>

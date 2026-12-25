@@ -1605,4 +1605,89 @@ document.getElementById("noodleLargePriceInput").addEventListener("change", (eve
   el.addEventListener("change", applyOrderNumberSettingsFromUi);
 });
 
+const INSTALL_DISMISS_KEY = "okaikei-install-dismiss";
+let deferredInstallPrompt = null;
+
+function isStandaloneApp() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function isIosBrowser() {
+  const ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/i.test(ua) && !isStandaloneApp();
+}
+
+function updateInstallBanner() {
+  const banner = document.getElementById("installBanner");
+  const androidBtn = document.getElementById("installAppBtn");
+  const iosBtn = document.getElementById("installIosBtn");
+  const desc = document.getElementById("installBannerDesc");
+  if (!banner) return;
+  if (isStandaloneApp() || localStorage.getItem(INSTALL_DISMISS_KEY) === "1") {
+    banner.hidden = true;
+    return;
+  }
+  const showAndroid = Boolean(deferredInstallPrompt);
+  const showIos = isIosBrowser();
+  if (!showAndroid && !showIos) {
+    banner.hidden = true;
+    return;
+  }
+  banner.hidden = false;
+  if (androidBtn) androidBtn.hidden = !showAndroid;
+  if (iosBtn) iosBtn.hidden = !showIos;
+  if (desc) {
+    desc.textContent = showAndroid
+      ? "Android では「インストール」でホーム画面に追加できます"
+      : "Safari で「ホーム画面に追加」するとアプリのように使えます";
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  updateInstallBanner();
+});
+
+const installAppBtn = document.getElementById("installAppBtn");
+if (installAppBtn) {
+  installAppBtn.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    updateInstallBanner();
+  });
+}
+
+const installIosBtn = document.getElementById("installIosBtn");
+const closeInstallHelpBtn = document.getElementById("closeInstallHelpBtn");
+if (installIosBtn) {
+  installIosBtn.addEventListener("click", () => {
+    const modal = document.getElementById("installHelpModal");
+    if (modal) modal.hidden = false;
+  });
+}
+if (closeInstallHelpBtn) {
+  closeInstallHelpBtn.addEventListener("click", () => {
+    document.getElementById("installHelpModal").hidden = true;
+  });
+}
+
+const dismissInstallBtn = document.getElementById("dismissInstallBtn");
+if (dismissInstallBtn) {
+  dismissInstallBtn.addEventListener("click", () => {
+    localStorage.setItem(INSTALL_DISMISS_KEY, "1");
+    updateInstallBanner();
+  });
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch(() => {});
+  });
+}
+
+updateInstallBanner();
+
 renderAll();

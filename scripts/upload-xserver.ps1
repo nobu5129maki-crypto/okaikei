@@ -21,13 +21,13 @@ try {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   Write-Host "Uploading public files ..."
-  $rootFiles = @('index.html', 'app.css', 'app.js', '.htaccess')
+  $rootFiles = @('index.html', 'app.css', 'app.js', '.htaccess', 'manifest.webmanifest', 'service-worker.js')
   foreach ($name in $rootFiles) {
     & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new (Join-Path $Root $name) "${Remote}:${RemoteDir}/$name"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
   }
 
-  $iconFiles = @('okaikei-iphone-180.png', 'okaikei-android-192.png')
+  $iconFiles = @('okaikei-iphone-180.png', 'okaikei-android-192.png', 'okaikei-android-512.png')
   foreach ($name in $iconFiles) {
     $local = Join-Path $Root "icons\$name"
     if (Test-Path $local) {

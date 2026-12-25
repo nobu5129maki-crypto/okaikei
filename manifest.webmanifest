@@ -1,0 +1,33 @@
+{
+  "name": "おかいけい",
+  "short_name": "おかいけい",
+  "description": "飲食店の受付・厨房・売上用アプリ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "ja",
+  "dir": "ltr",
+  "theme_color": "#1b2454",
+  "background_color": "#f4efe6",
+  "icons": [
+    {
+      "src": "icons/okaikei-android-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/okaikei-android-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/okaikei-android-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
