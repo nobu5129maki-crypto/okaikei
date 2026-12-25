@@ -170,7 +170,7 @@ main { padding: 16px; }
 .cart-sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 7;
+  z-index: 20;
   background: rgba(27, 36, 84, 0.35);
   border: 0;
 }
@@ -755,7 +755,7 @@ main { padding: 16px; }
 
 @media (max-width: 860px) {
   .order-layout, .sales-actions { grid-template-columns: 1fr; }
-  #view-order.is-active { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  #view-order.is-active { padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px)); }
   .menu-grid-wrap { max-height: none; overflow: visible; }
   .menu-pane-head p { margin-bottom: 8px; }
   .ticket-pane {
@@ -763,11 +763,14 @@ main { padding: 16px; }
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 8;
+    z-index: 25;
     margin: 0;
     border-radius: 16px 16px 0 0;
-    padding: 10px 12px max(10px, env(safe-area-inset-bottom, 10px));
-    box-shadow: 0 -8px 24px rgba(27, 36, 84, 0.14);
+    border-top: 3px solid var(--gold);
+    padding: 12px max(12px, env(safe-area-inset-left, 12px)) max(14px, env(safe-area-inset-bottom, 14px));
+    padding-right: max(12px, env(safe-area-inset-right, 12px));
+    box-shadow: 0 -10px 32px rgba(27, 36, 84, 0.22);
+    background: #fffdf8;
   }
   .ticket-pane.is-compact {
     display: block;
@@ -776,19 +779,45 @@ main { padding: 16px; }
     border-top: 0;
     padding-top: 0;
     margin: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .ticket-pane.is-compact .ticket-foot-summary {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
+    justify-content: space-between;
     gap: 10px;
   }
   .ticket-pane.is-compact .ticket-total-row {
     margin: 0;
     align-items: baseline;
+    flex-shrink: 0;
   }
-  .ticket-pane.is-compact .ticket-total-row strong { font-size: 1.4rem; line-height: 1.1; }
-  .ticket-pane.is-compact .cart-dock-meta { display: block; }
-  .ticket-pane.is-compact .ticket-foot-buttons { flex-shrink: 0; }
-  .ticket-pane.is-compact .cart-toggle-btn { padding: 12px 14px; }
-  .ticket-pane.is-compact .ticket-pay-btn { padding: 12px 16px; white-space: nowrap; }
+  .ticket-pane.is-compact .ticket-total-row strong { font-size: 1.5rem; line-height: 1.1; }
+  .ticket-pane.is-compact .cart-dock-meta { display: block; flex: 1; min-width: 0; }
+  .ticket-pane.is-compact .ticket-foot-buttons {
+    display: grid;
+    grid-template-columns: minmax(96px, 1fr) minmax(120px, 1.4fr);
+    gap: 10px;
+    width: 100%;
+  }
+  .ticket-pane.is-compact .cart-toggle-btn,
+  .ticket-pane.is-compact .ticket-pay-btn {
+    min-height: 54px;
+    padding: 14px 12px;
+    font-size: 1.05rem;
+    width: 100%;
+    box-shadow: 0 2px 0 rgba(27, 36, 84, 0.08);
+  }
+  .ticket-pane.is-compact .cart-toggle-btn {
+    border: 2px solid #dccfb8;
+    background: #fff4dc;
+    color: var(--ink);
+  }
+  .ticket-pane.is-compact .ticket-pay-btn {
+    white-space: nowrap;
+    font-size: 1.08rem;
+  }
   .ticket-pane.is-sheet-open {
     max-height: min(46vh, 380px);
     display: flex;
@@ -808,10 +837,22 @@ main { padding: 16px; }
     flex-shrink: 0;
     border-top: 1px solid var(--line);
     padding-top: 10px;
-    display: block;
+    display: grid;
+    gap: 10px;
+    background: #fffdf8;
   }
-  .ticket-pane.is-sheet-open .ticket-foot-summary { margin-bottom: 8px; }
-  .ticket-pane.is-sheet-open .ticket-foot-buttons { display: flex; }
+  .ticket-pane.is-sheet-open .ticket-foot-summary { margin-bottom: 0; }
+  .ticket-pane.is-sheet-open .ticket-foot-buttons {
+    display: grid;
+    grid-template-columns: minmax(96px, 1fr) minmax(120px, 1.4fr);
+    gap: 10px;
+    width: 100%;
+  }
+  .ticket-pane.is-sheet-open .cart-toggle-btn,
+  .ticket-pane.is-sheet-open .ticket-pay-btn {
+    min-height: 52px;
+    width: 100%;
+  }
   .ticket-pane.is-empty-mobile { display: none; }
   #view-order.is-active:has(.ticket-pane.is-empty-mobile) { padding-bottom: 16px; }
   #view-order.is-active:has(.ticket-pane.is-sheet-open) { padding-bottom: calc(min(46vh, 380px) + 12px); }
