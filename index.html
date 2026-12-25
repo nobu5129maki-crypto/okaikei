@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=3" />
+  <link rel="stylesheet" href="app.css?v=5" />
   <title>おかいけい 受付</title>
 </head>
 <body>
@@ -50,7 +50,7 @@
               <span>合計</span>
               <strong id="cartTotal">¥0</strong>
             </div>
-            <button type="button" id="submitOrderBtn" class="primary-btn" disabled>受注して番号を出す</button>
+            <button type="button" id="submitOrderBtn" class="primary-btn" disabled>会計へ進む</button>
           </div>
         </aside>
       </div>
@@ -64,6 +64,7 @@
       <div class="sales-actions">
         <button type="button" id="todayTotalBtn" class="primary-btn">今日の累計売上</button>
         <button type="button" id="itemSalesBtn" class="secondary-btn">今日の品目別売上</button>
+        <button type="button" id="paySalesBtn" class="secondary-btn">今日の支払い方法別</button>
         <button type="button" id="monthSalesBtn" class="secondary-btn">今月の売上</button>
       </div>
       <div id="salesResult" class="sales-result"></div>
@@ -95,15 +96,62 @@
     </section>
   </main>
 
+  <div id="payModal" class="modal" hidden>
+    <div class="pay-card">
+      <div class="pay-head">
+        <h2>会計</h2>
+        <button type="button" id="closePayBtn" class="text-btn">注文に戻る</button>
+      </div>
+      <p class="pay-total-label">合計</p>
+      <strong id="payTotal" class="pay-total">¥0</strong>
+      <div id="payMethods" class="pay-methods"></div>
+
+      <div id="cashPanel" hidden>
+        <div class="cash-display">
+          <div><span>お預かり</span><strong id="cashReceived">¥0</strong></div>
+          <div><span>おつり</span><strong id="cashChange">¥0</strong></div>
+        </div>
+        <p id="cashHint" class="cash-hint">電卓で預かり金額を入れてください</p>
+        <div class="quick-cash">
+          <button type="button" data-cash-quick="exact">ちょうど</button>
+          <button type="button" data-cash-quick="1000">1,000</button>
+          <button type="button" data-cash-quick="5000">5,000</button>
+          <button type="button" data-cash-quick="10000">10,000</button>
+        </div>
+        <div class="calc-grid" id="calcGrid">
+          <button type="button" data-calc="7">7</button>
+          <button type="button" data-calc="8">8</button>
+          <button type="button" data-calc="9">9</button>
+          <button type="button" data-calc="4">4</button>
+          <button type="button" data-calc="5">5</button>
+          <button type="button" data-calc="6">6</button>
+          <button type="button" data-calc="1">1</button>
+          <button type="button" data-calc="2">2</button>
+          <button type="button" data-calc="3">3</button>
+          <button type="button" data-calc="clear">C</button>
+          <button type="button" data-calc="0">0</button>
+          <button type="button" data-calc="back">←</button>
+        </div>
+      </div>
+
+      <div id="cashlessPanel" hidden>
+        <p id="cashlessText" class="cashless-text"></p>
+      </div>
+
+      <button type="button" id="confirmPayBtn" class="primary-btn" disabled>支払い方法を選んでください</button>
+    </div>
+  </div>
+
   <div id="orderModal" class="modal" hidden>
     <div class="modal-card">
       <p>受注番号</p>
       <strong id="issuedNumber">1</strong>
       <p id="issuedTotal"></p>
+      <p id="issuedPay"></p>
       <button type="button" id="closeModalBtn" class="primary-btn">次のお客へ</button>
     </div>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

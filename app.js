@@ -1,4 +1,12 @@
 const STORAGE_KEY = "okaikei-v1";
+const PAYMENTS = [
+  { id: "cash", label: "現金", hint: "おつりを計算します", cash: true },
+  { id: "ic", label: "交通系IC", hint: "Suica / PASMO など" },
+  { id: "qr", label: "QRコード", hint: "PayPay / d払い / 楽天ペイ など" },
+  { id: "credit", label: "クレジット", hint: "カード / タッチ決済" },
+  { id: "emoney", label: "電子マネー", hint: "iD / QUICPay" },
+  { id: "voucher", label: "商品券", hint: "金券・食事券" },
+];
 
 const defaultState = () => ({
   largePrice: 100,
@@ -26,6 +34,7 @@ const todayKey = (d = new Date()) => {
 const monthKey = (d = new Date()) => todayKey(d).slice(0, 7);
 
 let state = loadState();
+let checkout = { method: "", cashInput: "" };
 
 function loadState() {
   try {
@@ -225,8 +234,91 @@ function toggleLarge(index, checked) {
   renderCart();
 }
 
+function paymentById(id) {
+  return PAYMENTS.find((item) => item.id === id);
+}
+
+function cashReceived() {
+  return Number(checkout.cashInput || 0);
+}
+
+function openCheckout() {
+  if (!state.cart.length) return;
+  checkout = { method: "", cashInput: "" };
+  document.getElementById("payTotal").textContent = yen(cartTotal());
+  document.getElementById("payMethods").innerHTML = PAYMENTS.map((pay) => `
+    <button type="button" class="pay-method" data-pay="${pay.id}">
+      <strong>${pay.label}</strong>
+      <span>${pay.hint}</span>
+    </button>
+  `).join("");
+  renderCheckout();
+  document.getElementById("payModal").hidden = false;
+}
+
+function renderCheckout() {
+  const total = cartTotal();
+  const pay = paymentById(checkout.method);
+  document.querySelectorAll(".pay-method").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.pay === checkout.method);
+  });
+
+  const cashPanel = document.getElementById("cashPanel");
+  const cashlessPanel = document.getElementById("cashlessPanel");
+  const confirmBtn = document.getElementById("confirmPayBtn");
+  cashPanel.hidden = !(pay && pay.cash);
+  cashlessPanel.hidden = !(pay && !pay.cash);
+
+  if (!pay) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "支払い方法を選んでください";
+    return;
+  }
+
+  if (pay.cash) {
+    const received = cashReceived();
+    const change = received - total;
+    document.getElementById("cashReceived").textContent = yen(received);
+    document.getElementById("cashChange").textContent = yen(Math.max(0, change));
+    const hint = document.getElementById("cashHint");
+    if (!checkout.cashInput) {
+      hint.textContent = "電卓で預かり金額を入れてください";
+      hint.className = "cash-hint";
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "預かり金額を入れてください";
+    } else if (change < 0) {
+      hint.textContent = `あと ${yen(Math.abs(change))} 足りません`;
+      hint.className = "cash-hint is-short";
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "金額が足りません";
+    } else {
+      hint.textContent = change === 0 ? "ちょうどです。おつりはありません" : `おつりは ${yen(change)} です`;
+      hint.className = "cash-hint is-ok";
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "現金で会計を完了";
+    }
+    return;
+  }
+
+  document.getElementById("cashlessText").textContent =
+    `${pay.label}で ${yen(total)} を受け取ります。おつりはありません。`;
+  confirmBtn.disabled = false;
+  confirmBtn.textContent = `${pay.label}で会計を完了`;
+}
+
+function setCashInput(value) {
+  checkout.cashInput = String(value).replace(/^0+(?=\d)/, "").slice(0, 7);
+  renderCheckout();
+}
+
 function submitOrder() {
   if (!state.cart.length) return;
+  const pay = paymentById(checkout.method);
+  if (!pay) return;
+  const total = cartTotal();
+  const received = pay.cash ? cashReceived() : total;
+  if (pay.cash && received < total) return;
+
   for (const line of state.cart) {
     const menu = menuById(line.menuId);
     if (!menu || menu.stock < line.qty) {
@@ -254,15 +346,23 @@ function submitOrder() {
     date: todayKey(),
     createdAt: new Date().toISOString(),
     items,
-    total: items.reduce((sum, item) => sum + item.lineTotal, 0),
+    total,
+    paymentMethod: pay.id,
+    paymentLabel: pay.label,
+    received,
+    change: pay.cash ? received - total : 0,
     cancelled: false,
   };
   state.orders.push(order);
   state.cart = [];
   saveState();
   renderAll();
+  document.getElementById("payModal").hidden = true;
   document.getElementById("issuedNumber").textContent = String(order.number);
   document.getElementById("issuedTotal").textContent = `合計 ${yen(order.total)} をお客さまへお伝えください`;
+  document.getElementById("issuedPay").textContent = pay.cash
+    ? `現金 ／ お預かり ${yen(order.received)} ／ おつり ${yen(order.change)}`
+    : `${pay.label} ／ おつりなし`;
   document.getElementById("orderModal").hidden = false;
 }
 
@@ -298,6 +398,23 @@ function showItemSales() {
       <div class="manage-meta">${info.qty}個</div>
     `).join("")}
   ` : `<p class="empty">今日の品目別売上はまだありません</p>`;
+}
+
+function showPaySales() {
+  const map = {};
+  todayOrders().forEach((order) => {
+    const key = order.paymentLabel || "未記録";
+    if (!map[key]) map[key] = { count: 0, total: 0 };
+    map[key].count += 1;
+    map[key].total += order.total;
+  });
+  const rows = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
+  document.getElementById("salesResult").innerHTML = rows.length ? `
+    <p>今日の支払い方法別</p>
+    ${rows.map(([name, info]) => `
+      <div class="daily-row"><span>${escapeHtml(name)}（${info.count}件）</span><strong>${yen(info.total)}</strong></div>
+    `).join("")}
+  ` : `<p class="empty">今日の支払いはまだありません</p>`;
 }
 
 function showMonthSales() {
@@ -354,12 +471,39 @@ document.getElementById("clearCartBtn").addEventListener("click", () => {
   renderCart();
 });
 
-document.getElementById("submitOrderBtn").addEventListener("click", submitOrder);
+document.getElementById("submitOrderBtn").addEventListener("click", openCheckout);
+document.getElementById("closePayBtn").addEventListener("click", () => {
+  document.getElementById("payModal").hidden = true;
+});
+document.getElementById("payMethods").addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-pay]");
+  if (!btn) return;
+  checkout.method = btn.dataset.pay;
+  if (checkout.method !== "cash") checkout.cashInput = "";
+  renderCheckout();
+});
+document.getElementById("calcGrid").addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-calc]");
+  if (!btn) return;
+  const key = btn.dataset.calc;
+  if (key === "clear") setCashInput("");
+  else if (key === "back") setCashInput(checkout.cashInput.slice(0, -1));
+  else setCashInput(`${checkout.cashInput}${key}`);
+});
+document.querySelector(".quick-cash").addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-cash-quick]");
+  if (!btn) return;
+  const total = cartTotal();
+  if (btn.dataset.cashQuick === "exact") setCashInput(String(total));
+  else setCashInput(btn.dataset.cashQuick);
+});
+document.getElementById("confirmPayBtn").addEventListener("click", submitOrder);
 document.getElementById("closeModalBtn").addEventListener("click", () => {
   document.getElementById("orderModal").hidden = true;
 });
 document.getElementById("todayTotalBtn").addEventListener("click", showTodayTotal);
 document.getElementById("itemSalesBtn").addEventListener("click", showItemSales);
+document.getElementById("paySalesBtn").addEventListener("click", showPaySales);
 document.getElementById("monthSalesBtn").addEventListener("click", showMonthSales);
 
 document.getElementById("menuForm").addEventListener("submit", (event) => {
