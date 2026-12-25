@@ -41,6 +41,7 @@ saveState();
 let checkout = { method: "", cashInput: "" };
 let kitchenFilter = "pending";
 let kitchenPollId = null;
+let salesPeriod = "day";
 
 function normalizeMenu(menu) {
   if (menu.largeKind === "rice" || menu.largeKind === "noodle" || menu.largeKind === "none") {
@@ -161,6 +162,7 @@ function switchView(name) {
   } else {
     stopKitchenPolling();
   }
+  if (name === "sales") renderSalesChart();
 }
 
 function reloadStateFromStorage() {
@@ -281,21 +283,77 @@ function restockMenu(menuId, amount) {
   renderManage();
 }
 
-function salesByDay() {
+function salesAggregated(period) {
   const map = {};
   state.orders.filter((order) => !order.cancelled).forEach((order) => {
-    map[order.date] = (map[order.date] || 0) + order.total;
+    let key = order.date;
+    if (period === "month") key = order.date.slice(0, 7);
+    if (period === "year") key = order.date.slice(0, 4);
+    map[key] = (map[key] || 0) + order.total;
   });
-  return Object.entries(map).sort((a, b) => b[0].localeCompare(a[0]));
+  let rows = Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
+  if (period === "day" && rows.length > 31) rows = rows.slice(-31);
+  return rows;
 }
 
-function renderDailySales() {
-  const rows = salesByDay();
-  document.getElementById("dailySalesList").innerHTML = rows.length
-    ? rows.map(([date, total]) => `
-        <div class="daily-row"><span>${date}</span><strong>${yen(total)}</strong></div>
-      `).join("")
-    : `<p class="empty">まだ売上はありません</p>`;
+function formatSalesLabel(period, key) {
+  if (period === "day") {
+    const parts = key.split("-");
+    return `${Number(parts[1])}/${Number(parts[2])}`;
+  }
+  if (period === "month") {
+    const [y, m] = key.split("-");
+    return `${y}年${Number(m)}月`;
+  }
+  return `${key}年`;
+}
+
+function salesPeriodUnit(period) {
+  if (period === "day") return "日";
+  if (period === "month") return "か月";
+  return "年";
+}
+
+function renderBarRows(rows, labelFn) {
+  const max = rows.reduce((m, row) => Math.max(m, row[1]), 0) || 1;
+  return rows.map(([key, value]) => `
+    <div class="bar-row">
+      <span>${escapeHtml(labelFn(key))}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(value / max * 100)}%"></div></div>
+      <strong>${yen(value)}</strong>
+    </div>
+  `).join("");
+}
+
+function renderSalesChart() {
+  const panel = document.getElementById("salesChartPanel");
+  if (!panel) return;
+
+  const rows = salesAggregated(salesPeriod);
+  const titles = { day: "日別売上", month: "月別売上", year: "年別売上" };
+  const total = rows.reduce((sum, row) => sum + row[1], 0);
+  const max = rows.reduce((m, row) => Math.max(m, row[1]), 0) || 1;
+
+  document.querySelectorAll(".sales-period").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.salesPeriod === salesPeriod);
+  });
+
+  panel.innerHTML = rows.length ? `
+    <p>${titles[salesPeriod]}</p>
+    <div class="big-number">${yen(total)}</div>
+    <p>${rows.length}${salesPeriodUnit(salesPeriod)}分の合計</p>
+    <div class="chart-bars" aria-label="${titles[salesPeriod]}の棒グラフ">
+      ${rows.map(([key, value]) => `
+        <div class="chart-bar-col">
+          <div class="chart-bar-value">${yen(value)}</div>
+          <div class="chart-bar" style="height:${Math.max(10, Math.round(value / max * 160))}px"></div>
+          <div class="chart-bar-label">${escapeHtml(formatSalesLabel(salesPeriod, key))}</div>
+        </div>
+      `).join("")}
+    </div>
+    <h2 class="subhead">内訳</h2>
+    ${renderBarRows(rows, (key) => formatSalesLabel(salesPeriod, key))}
+  ` : `<p class="empty">まだ${titles[salesPeriod]}のデータはありません</p>`;
 }
 
 function kitchenItemLabel(item) {
@@ -422,7 +480,7 @@ function renderAll() {
   renderMenuGrid();
   renderCart();
   renderManage();
-  renderDailySales();
+  renderSalesChart();
   renderKitchen();
   updateKitchenBadge();
 }
@@ -651,23 +709,24 @@ function showPaySales() {
     map[key].total += order.total;
   });
   const rows = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
+  const max = rows.reduce((m, row) => Math.max(m, row[1].total), 0) || 1;
   document.getElementById("salesResult").innerHTML = rows.length ? `
     <p>今日の支払い方法別</p>
     ${rows.map(([name, info]) => `
-      <div class="daily-row"><span>${escapeHtml(name)}（${info.count}件）</span><strong>${yen(info.total)}</strong></div>
+      <div class="bar-row">
+        <span>${escapeHtml(name)}（${info.count}件）</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(info.total / max * 100)}%"></div></div>
+        <strong>${yen(info.total)}</strong>
+      </div>
     `).join("")}
   ` : `<p class="empty">今日の支払いはまだありません</p>`;
 }
 
 function showMonthSales() {
-  const key = monthKey();
-  const orders = state.orders.filter((order) => order.date.startsWith(key) && !order.cancelled);
-  const total = orders.reduce((sum, order) => sum + order.total, 0);
-  document.getElementById("salesResult").innerHTML = `
-    <p>今月の売上</p>
-    <div class="big-number">${yen(total)}</div>
-    <p>${orders.length}件の受注</p>
-  `;
+  salesPeriod = "month";
+  renderSalesChart();
+  switchView("sales");
+  document.getElementById("salesResult").innerHTML = "";
 }
 
 function resetForm() {
@@ -786,6 +845,14 @@ document.getElementById("confirmPayBtn").addEventListener("click", submitOrder);
 document.getElementById("closeModalBtn").addEventListener("click", () => {
   document.getElementById("orderModal").hidden = true;
 });
+document.querySelectorAll(".sales-period").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    salesPeriod = btn.dataset.salesPeriod;
+    renderSalesChart();
+    document.getElementById("salesResult").innerHTML = "";
+  });
+});
+
 document.getElementById("todayTotalBtn").addEventListener("click", showTodayTotal);
 document.getElementById("itemSalesBtn").addEventListener("click", showItemSales);
 document.getElementById("paySalesBtn").addEventListener("click", showPaySales);

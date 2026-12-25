@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=8" />
+  <link rel="stylesheet" href="app.css?v=9" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -79,17 +79,21 @@
     <section id="view-sales" class="view">
       <div class="pane-head">
         <h1>売上</h1>
-        <p>その日の合計と、品目ごとの売れ行きを確認できます</p>
+        <p>日別・月別・年別を棒グラフで確認できます</p>
       </div>
+      <div class="sales-chart-toolbar">
+        <button type="button" class="sales-period is-active" data-sales-period="day">日別</button>
+        <button type="button" class="sales-period" data-sales-period="month">月別</button>
+        <button type="button" class="sales-period" data-sales-period="year">年別</button>
+      </div>
+      <div id="salesChartPanel" class="sales-result sales-chart-panel"></div>
       <div class="sales-actions">
         <button type="button" id="todayTotalBtn" class="primary-btn">今日の累計売上</button>
         <button type="button" id="itemSalesBtn" class="secondary-btn">今日の品目別売上</button>
         <button type="button" id="paySalesBtn" class="secondary-btn">今日の支払い方法別</button>
-        <button type="button" id="monthSalesBtn" class="secondary-btn">今月の売上</button>
+        <button type="button" id="monthSalesBtn" class="secondary-btn">今月の売上を見る</button>
       </div>
       <div id="salesResult" class="sales-result"></div>
-      <h2 class="subhead">日々の売上</h2>
-      <div id="dailySalesList" class="daily-list"></div>
     </section>
 
     <section id="view-menu" class="view">
@@ -182,6 +186,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
