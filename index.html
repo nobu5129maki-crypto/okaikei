@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=16" />
+  <link rel="stylesheet" href="app.css?v=17" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -49,6 +49,7 @@
           </div>
         </div>
 
+        <div id="cartSheetBackdrop" class="cart-sheet-backdrop" hidden aria-hidden="true"></div>
         <aside class="ticket-pane is-compact" id="ticketPane">
           <div class="ticket-head">
             <div class="ticket-head-main">
@@ -56,18 +57,23 @@
               <p id="cartCompactSummary" class="cart-compact-summary"></p>
             </div>
             <div class="ticket-head-actions">
-              <button type="button" id="cartToggleBtn" class="secondary-btn cart-toggle-btn" aria-expanded="false">詳細</button>
               <button type="button" id="clearCartBtn" class="text-btn">全部消す</button>
             </div>
           </div>
           <ul id="cartList" class="cart-list"></ul>
           <p id="cartEmpty" class="empty">まだ品が選ばれていません</p>
           <div class="ticket-foot">
-            <div class="total-row">
-              <span>合計</span>
-              <strong id="cartTotal">¥0</strong>
+            <div class="ticket-foot-summary">
+              <p id="cartDockMeta" class="cart-dock-meta"></p>
+              <div class="total-row ticket-total-row">
+                <span>合計</span>
+                <strong id="cartTotal">¥0</strong>
+              </div>
             </div>
-            <button type="button" id="submitOrderBtn" class="primary-btn" disabled>会計へ進む</button>
+            <div class="ticket-foot-buttons">
+              <button type="button" id="cartToggleBtn" class="secondary-btn cart-toggle-btn" aria-expanded="false">詳細</button>
+              <button type="button" id="submitOrderBtn" class="primary-btn ticket-pay-btn" disabled>会計へ</button>
+            </div>
           </div>
         </aside>
       </div>
@@ -243,6 +249,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

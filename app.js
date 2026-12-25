@@ -506,14 +506,32 @@ function menuMatchesSearch(menu) {
   return (menu.name || "").toLowerCase().includes(q);
 }
 
-function setCartPaneExpanded(expanded) {
+function setCartSheetOpen(open) {
   const pane = document.getElementById("ticketPane");
   const btn = document.getElementById("cartToggleBtn");
+  const backdrop = document.getElementById("cartSheetBackdrop");
   if (!pane) return;
-  pane.classList.toggle("is-compact", !expanded);
+
+  if (!isMobileOrderLayout()) {
+    pane.classList.remove("is-sheet-open");
+    pane.classList.remove("is-compact");
+    if (backdrop) {
+      backdrop.hidden = true;
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    return;
+  }
+
+  pane.classList.toggle("is-sheet-open", open);
+  pane.classList.toggle("is-compact", !open);
+  if (backdrop) {
+    backdrop.hidden = !open;
+    backdrop.setAttribute("aria-hidden", open ? "false" : "true");
+  }
   if (btn) {
-    btn.setAttribute("aria-expanded", expanded ? "true" : "false");
-    btn.textContent = expanded ? "閉じる" : "詳細";
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.textContent = open ? "閉じる" : "詳細";
   }
 }
 
@@ -551,6 +569,12 @@ function renderCart() {
   if (pane) pane.classList.toggle("is-empty-mobile", state.cart.length === 0);
 
   const summary = document.getElementById("cartCompactSummary");
+  const itemCount = state.cart.reduce((sum, line) => sum + line.qty, 0);
+  const dockMeta = document.getElementById("cartDockMeta");
+  if (dockMeta) {
+    dockMeta.textContent = itemCount > 0 ? `${itemCount}品を選択中` : "";
+  }
+
   if (summary) {
     if (!state.cart.length) {
       summary.textContent = "";
@@ -1029,7 +1053,7 @@ function addToCart(menuId) {
   saveState();
   renderMenuGrid();
   renderCart();
-  if (isMobileOrderLayout()) setCartPaneExpanded(false);
+  if (isMobileOrderLayout()) setCartSheetOpen(false);
 }
 
 function changeQty(index, delta) {
@@ -1448,10 +1472,19 @@ const cartToggleBtn = document.getElementById("cartToggleBtn");
 if (cartToggleBtn) {
   cartToggleBtn.addEventListener("click", () => {
     const pane = document.getElementById("ticketPane");
-    const expanded = pane ? pane.classList.contains("is-compact") : false;
-    setCartPaneExpanded(expanded);
+    const open = pane ? !pane.classList.contains("is-sheet-open") : false;
+    setCartSheetOpen(open);
   });
 }
+
+const cartSheetBackdrop = document.getElementById("cartSheetBackdrop");
+if (cartSheetBackdrop) {
+  cartSheetBackdrop.addEventListener("click", () => setCartSheetOpen(false));
+}
+
+window.addEventListener("resize", () => {
+  if (!isMobileOrderLayout()) setCartSheetOpen(false);
+});
 document.getElementById("payMethods").addEventListener("click", (event) => {
   const btn = event.target.closest("[data-pay]");
   if (!btn) return;
