@@ -21,7 +21,7 @@ try {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   Write-Host "Uploading public files ..."
-  $rootFiles = @('index.html', 'app.css', 'app.js')
+  $rootFiles = @('index.html', 'app.css', 'app.js', '.htaccess')
   foreach ($name in $rootFiles) {
     & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new (Join-Path $Root $name) "${Remote}:${RemoteDir}/$name"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
