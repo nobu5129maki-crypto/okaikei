@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=6" />
+  <link rel="stylesheet" href="app.css?v=7" />
   <title>おかいけい 受付</title>
 </head>
 <body>
@@ -75,7 +75,7 @@
     <section id="view-menu" class="view">
       <div class="pane-head">
         <h1>メニュー登録</h1>
-        <p>品名・価格・在庫を自由に変えられます</p>
+        <p>品名・価格を変えられます。仕込み後は在庫補充で個数を足せます</p>
       </div>
       <form id="menuForm" class="menu-form">
         <input type="hidden" id="editId" />
@@ -101,6 +101,7 @@
       <label class="setting-row">麺大盛りの追加料金
         <input id="noodleLargePriceInput" type="number" min="0" step="10" />
       </label>
+      <h2 class="subhead">在庫を補充</h2>
       <div id="manageList" class="manage-list"></div>
     </section>
   </main>
@@ -161,6 +162,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

@@ -201,17 +201,37 @@ function renderManage() {
   document.getElementById("largePriceInput").value = state.largePrice;
   document.getElementById("noodleLargePriceInput").value = state.noodleLargePrice;
   document.getElementById("manageList").innerHTML = state.menus.map((menu) => `
-    <div class="manage-row">
-      <div>
-        <strong>${escapeHtml(menu.name)}</strong>
-        <div class="manage-meta">${yen(menu.price)} ／ 在庫${menu.stock}個 ／ ${largeKindText(menu)}</div>
+    <div class="manage-item">
+      <div class="manage-row">
+        <div>
+          <strong>${escapeHtml(menu.name)}</strong>
+          <div class="manage-meta">${yen(menu.price)} ／ 在庫${menu.stock}個 ／ ${largeKindText(menu)}</div>
+        </div>
+        <div class="manage-actions">
+          <button type="button" class="secondary-btn" data-edit="${menu.id}">編集</button>
+          <button type="button" class="danger-btn" data-delete="${menu.id}">削除</button>
+        </div>
       </div>
-      <div class="manage-actions">
-        <button type="button" class="secondary-btn" data-edit="${menu.id}">編集</button>
-        <button type="button" class="danger-btn" data-delete="${menu.id}">削除</button>
+      <div class="restock-row">
+        <span>補充</span>
+        <button type="button" data-restock="${menu.id}" data-amount="1">+1</button>
+        <button type="button" data-restock="${menu.id}" data-amount="5">+5</button>
+        <button type="button" data-restock="${menu.id}" data-amount="10">+10</button>
+        <input type="number" min="1" step="1" class="restock-input" data-restock-input="${menu.id}" placeholder="数" inputmode="numeric" />
+        <button type="button" class="secondary-btn" data-restock-apply="${menu.id}">足す</button>
       </div>
     </div>
   `).join("") || `<p class="empty">メニューがありません</p>`;
+}
+
+function restockMenu(menuId, amount) {
+  const menu = menuById(menuId);
+  const add = Math.floor(Number(amount));
+  if (!menu || add <= 0) return;
+  menu.stock += add;
+  saveState();
+  renderMenuGrid();
+  renderManage();
 }
 
 function salesByDay() {
@@ -587,6 +607,19 @@ document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
 document.getElementById("manageList").addEventListener("click", (event) => {
   const editBtn = event.target.closest("[data-edit]");
   const deleteBtn = event.target.closest("[data-delete]");
+  const restockBtn = event.target.closest("[data-restock]");
+  const restockApplyBtn = event.target.closest("[data-restock-apply]");
+  if (restockBtn) {
+    restockMenu(restockBtn.dataset.restock, Number(restockBtn.dataset.amount));
+    return;
+  }
+  if (restockApplyBtn) {
+    const input = document.querySelector(`[data-restock-input="${restockApplyBtn.dataset.restockApply}"]`);
+    const amount = input ? input.value : 0;
+    restockMenu(restockApplyBtn.dataset.restockApply, amount);
+    if (input) input.value = "";
+    return;
+  }
   if (editBtn) {
     const menu = menuById(editBtn.dataset.edit);
     document.getElementById("editId").value = menu.id;
