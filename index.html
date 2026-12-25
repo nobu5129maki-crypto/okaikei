@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=13" />
+  <link rel="stylesheet" href="app.css?v=14" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -64,28 +64,35 @@
       <div class="pane-head kitchen-head">
         <div>
           <h1>厨房</h1>
-          <p>「提供済み」で完了します。新規受注は音でお知らせします（ON/OFF・音量は下で変更）</p>
+          <p>「提供済み」で完了。新規受注は音でお知らせ（設定は1行の「音の設定」から）</p>
         </div>
         <button type="button" id="kitchenRefreshBtn" class="secondary-btn kitchen-refresh">更新</button>
       </div>
-      <div class="kitchen-sound-panel">
-        <label class="kitchen-sound-toggle">
-          <input type="checkbox" id="kitchenSoundEnabled" checked />
-          <span>新規受注の音</span>
-        </label>
-        <label class="kitchen-sound-volume">
-          <span>音量</span>
-          <input type="range" id="kitchenSoundVolume" min="0" max="100" value="75" aria-valuemin="0" aria-valuemax="100" />
-          <strong id="kitchenSoundVolumeLabel">75%</strong>
-        </label>
-        <button type="button" id="kitchenSoundTestBtn" class="secondary-btn kitchen-sound-test">試聴</button>
-        <div id="kitchenSoundKinds" class="kitchen-sound-kinds" role="group" aria-label="音の種類">
-          <span class="kitchen-sound-kinds-label">音の種類</span>
-          <button type="button" class="kitchen-sound-kind is-active" data-kitchen-sound-kind="chime">チャイム</button>
-          <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="bell">ベル</button>
-          <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="ping">ピン</button>
-          <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="double">2回ベル</button>
-          <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="retro">レトロ</button>
+      <div class="kitchen-sound-wrap">
+        <button type="button" id="kitchenSoundToggleBtn" class="kitchen-sound-compact" aria-expanded="false" aria-controls="kitchenSoundPanel">
+          <span id="kitchenSoundCompactLabel">新規受注の音：ON（チャイム・75%）</span>
+          <span id="kitchenSoundToggleHint" class="kitchen-sound-toggle-hint">開く</span>
+        </button>
+        <div id="kitchenSoundPanel" class="kitchen-sound-panel" hidden>
+          <label class="kitchen-sound-toggle">
+            <input type="checkbox" id="kitchenSoundEnabled" checked />
+            <span>新規受注の音</span>
+          </label>
+          <label class="kitchen-sound-volume">
+            <span>音量</span>
+            <input type="range" id="kitchenSoundVolume" min="0" max="100" value="75" aria-valuemin="0" aria-valuemax="100" />
+            <strong id="kitchenSoundVolumeLabel">75%</strong>
+          </label>
+          <button type="button" id="kitchenSoundTestBtn" class="secondary-btn kitchen-sound-test">試聴</button>
+          <div id="kitchenSoundKinds" class="kitchen-sound-kinds" role="group" aria-label="音の種類">
+            <span class="kitchen-sound-kinds-label">音の種類</span>
+            <button type="button" class="kitchen-sound-kind is-active" data-kitchen-sound-kind="chime">チャイム</button>
+            <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="bell">ベル</button>
+            <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="ping">ピン</button>
+            <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="double">2回ベル</button>
+            <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="retro">レトロ</button>
+          </div>
+          <button type="button" id="kitchenSoundCloseBtn" class="secondary-btn kitchen-sound-close">設定を閉じる</button>
         </div>
       </div>
       <div class="kitchen-toolbar">
@@ -208,6 +215,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

@@ -452,16 +452,45 @@ main { padding: 16px; }
   color: white;
   border-color: var(--ink);
 }
+.kitchen-sound-wrap { margin-bottom: 8px; }
+.kitchen-sound-compact {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #f7f8fc;
+  font-weight: 800;
+  text-align: left;
+}
+.kitchen-sound-compact[aria-expanded="true"] {
+  border-radius: 14px 14px 8px 8px;
+  border-bottom-color: transparent;
+}
+.kitchen-sound-toggle-hint {
+  flex-shrink: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
 .kitchen-sound-panel {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: 0 0 16px 16px;
   border: 1px solid var(--line);
+  border-top: 0;
   background: #f7f8fc;
+}
+.kitchen-sound-panel[hidden] { display: none !important; }
+.kitchen-sound-close {
+  flex-basis: 100%;
+  margin-top: 2px;
 }
 .kitchen-sound-toggle {
   display: inline-flex;

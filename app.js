@@ -49,6 +49,7 @@ let kitchenSoundSeeded = false;
 let kitchenSeenOrderIds = new Set();
 let kitchenSeenDate = todayKey();
 let kitchenAudioCtx = null;
+let kitchenSoundCollapseTimer = null;
 
 function clamp01(n, fallback = 0.75) {
   const value = Number(n);
@@ -71,15 +72,16 @@ function normalizeKitchenSoundPreset(id) {
 function loadKitchenSoundSettings() {
   try {
     const raw = localStorage.getItem(KITCHEN_SOUND_KEY);
-    if (!raw) return { enabled: true, volume: 0.75, preset: "chime" };
+    if (!raw) return { enabled: true, volume: 0.75, preset: "chime", panelOpen: false };
     const parsed = JSON.parse(raw);
     return {
       enabled: parsed.enabled !== false,
       volume: clamp01(parsed.volume, 0.75),
       preset: normalizeKitchenSoundPreset(parsed.preset),
+      panelOpen: parsed.panelOpen === true,
     };
   } catch {
-    return { enabled: true, volume: 0.75, preset: "chime" };
+    return { enabled: true, volume: 0.75, preset: "chime", panelOpen: false };
   }
 }
 
@@ -215,6 +217,44 @@ function processKitchenOrderAlerts() {
   showKitchenNotice(`新しい注文です（${numberLabel}）${soundHint}`);
 }
 
+function kitchenSoundPresetLabel() {
+  return KITCHEN_SOUND_PRESETS.find((preset) => preset.id === kitchenSound.preset)?.label || "チャイム";
+}
+
+function setKitchenSoundPanelOpen(open) {
+  kitchenSound.panelOpen = open;
+  if (!open && kitchenSoundCollapseTimer) {
+    window.clearTimeout(kitchenSoundCollapseTimer);
+    kitchenSoundCollapseTimer = null;
+  }
+  saveKitchenSoundSettings();
+  syncKitchenSoundPanelUi();
+}
+
+function scheduleKitchenSoundPanelCollapse(delayMs = 500) {
+  if (kitchenSoundCollapseTimer) window.clearTimeout(kitchenSoundCollapseTimer);
+  kitchenSoundCollapseTimer = window.setTimeout(() => {
+    kitchenSoundCollapseTimer = null;
+    setKitchenSoundPanelOpen(false);
+  }, delayMs);
+}
+
+function syncKitchenSoundPanelUi() {
+  const panel = document.getElementById("kitchenSoundPanel");
+  const toggle = document.getElementById("kitchenSoundToggleBtn");
+  const label = document.getElementById("kitchenSoundCompactLabel");
+  const hint = document.getElementById("kitchenSoundToggleHint");
+  const open = Boolean(kitchenSound.panelOpen);
+  if (panel) panel.hidden = !open;
+  if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  if (label) {
+    label.textContent = kitchenSound.enabled
+      ? `新規受注の音：ON（${kitchenSoundPresetLabel()}・${Math.round(kitchenSound.volume * 100)}%）`
+      : "新規受注の音：OFF";
+  }
+  if (hint) hint.textContent = open ? "閉じる" : "開く";
+}
+
 function syncKitchenSoundUi() {
   const enabled = document.getElementById("kitchenSoundEnabled");
   const volume = document.getElementById("kitchenSoundVolume");
@@ -225,6 +265,7 @@ function syncKitchenSoundUi() {
   document.querySelectorAll("[data-kitchen-sound-kind]").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.kitchenSoundKind === kitchenSound.preset);
   });
+  syncKitchenSoundPanelUi();
 }
 
 function normalizeMenu(menu) {
@@ -1156,16 +1197,30 @@ document.getElementById("kitchenRefreshBtn").addEventListener("click", () => {
   renderKitchen();
 });
 
+const kitchenSoundToggleBtn = document.getElementById("kitchenSoundToggleBtn");
+if (kitchenSoundToggleBtn) {
+  kitchenSoundToggleBtn.addEventListener("click", () => {
+    setKitchenSoundPanelOpen(!kitchenSound.panelOpen);
+  });
+}
+
+const kitchenSoundCloseBtn = document.getElementById("kitchenSoundCloseBtn");
+if (kitchenSoundCloseBtn) {
+  kitchenSoundCloseBtn.addEventListener("click", () => setKitchenSoundPanelOpen(false));
+}
+
 const kitchenSoundEnabledEl = document.getElementById("kitchenSoundEnabled");
 if (kitchenSoundEnabledEl) {
   kitchenSoundEnabledEl.addEventListener("change", async () => {
     kitchenSound.enabled = kitchenSoundEnabledEl.checked;
     saveKitchenSoundSettings();
+    syncKitchenSoundUi();
     if (kitchenSound.enabled) {
       const ok = await unlockKitchenAudio();
       if (ok) playKitchenChime();
       else showKitchenNotice("音を有効にしました。「試聴」を一度押すと鳴りやすくなります");
     }
+    scheduleKitchenSoundPanelCollapse();
   });
 }
 
@@ -1175,6 +1230,9 @@ if (kitchenSoundVolumeEl) {
     kitchenSound.volume = clamp01(Number(kitchenSoundVolumeEl.value) / 100, 0.75);
     saveKitchenSoundSettings();
     syncKitchenSoundUi();
+  });
+  kitchenSoundVolumeEl.addEventListener("change", () => {
+    scheduleKitchenSoundPanelCollapse();
   });
 }
 
@@ -1201,6 +1259,7 @@ if (kitchenSoundKindsEl) {
     syncKitchenSoundUi();
     const ok = await unlockKitchenAudio();
     if (ok && kitchenSound.enabled) playKitchenChime();
+    scheduleKitchenSoundPanelCollapse();
   });
 }
 
