@@ -49,6 +49,7 @@ let kitchenPollId = null;
 let kitchenUndo = null;
 let kitchenNoticeTimer = null;
 let salesPeriod = "day";
+let menuSearchQuery = "";
 let kitchenSoundSeeded = false;
 let kitchenSeenOrderIds = new Set();
 let kitchenSeenDate = todayKey();
@@ -499,9 +500,32 @@ function renderToday() {
     `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
 }
 
+function menuMatchesSearch(menu) {
+  const q = menuSearchQuery.trim().toLowerCase();
+  if (!q) return true;
+  return (menu.name || "").toLowerCase().includes(q);
+}
+
+function setCartPaneExpanded(expanded) {
+  const pane = document.getElementById("ticketPane");
+  const btn = document.getElementById("cartToggleBtn");
+  if (!pane) return;
+  pane.classList.toggle("is-compact", !expanded);
+  if (btn) {
+    btn.setAttribute("aria-expanded", expanded ? "true" : "false");
+    btn.textContent = expanded ? "閉じる" : "詳細";
+  }
+}
+
+function isMobileOrderLayout() {
+  return window.matchMedia("(max-width: 860px)").matches;
+}
+
 function renderMenuGrid() {
   const grid = document.getElementById("menuGrid");
-  grid.innerHTML = state.menus.map((menu) => {
+  const empty = document.getElementById("menuSearchEmpty");
+  const filtered = state.menus.filter(menuMatchesSearch);
+  grid.innerHTML = filtered.map((menu) => {
     const remain = Math.max(0, menu.stock - cartCount(menu.id));
     const disabled = remain <= 0;
     return `
@@ -512,6 +536,7 @@ function renderMenuGrid() {
       </button>
     `;
   }).join("");
+  if (empty) empty.hidden = filtered.length > 0 || !menuSearchQuery.trim();
 }
 
 function renderCart() {
@@ -521,6 +546,20 @@ function renderCart() {
   empty.hidden = state.cart.length > 0;
   submit.disabled = state.cart.length === 0;
   document.getElementById("cartTotal").textContent = yen(cartTotal());
+
+  const pane = document.getElementById("ticketPane");
+  if (pane) pane.classList.toggle("is-empty-mobile", state.cart.length === 0);
+
+  const summary = document.getElementById("cartCompactSummary");
+  if (summary) {
+    if (!state.cart.length) {
+      summary.textContent = "";
+    } else {
+      const names = state.cart.map((line) => menuById(line.menuId)?.name).filter(Boolean);
+      const first = names[0] || "注文";
+      summary.textContent = names.length > 1 ? `${first} ほか${names.length - 1}品` : first;
+    }
+  }
 
   list.innerHTML = state.cart.map((line, index) => {
     const menu = menuById(line.menuId);
@@ -990,6 +1029,7 @@ function addToCart(menuId) {
   saveState();
   renderMenuGrid();
   renderCart();
+  if (isMobileOrderLayout()) setCartPaneExpanded(false);
 }
 
 function changeQty(index, delta) {
@@ -1034,6 +1074,14 @@ function cashReceived() {
   return Number(checkout.cashInput || 0);
 }
 
+function closeCheckoutToOrder() {
+  document.getElementById("payModal").hidden = true;
+  const target = document.getElementById("menuSearch") || document.getElementById("menuGrid");
+  if (target && typeof target.scrollIntoView === "function") {
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 function openCheckout() {
   if (!state.cart.length) return;
   checkout = { method: "", cashInput: "" };
@@ -1070,7 +1118,9 @@ function renderCheckout() {
   if (pay.cash) {
     const received = cashReceived();
     const change = received - total;
-    document.getElementById("cashReceived").textContent = yen(received);
+    const receivedEl = document.getElementById("cashReceived");
+    receivedEl.textContent = yen(received);
+    receivedEl.classList.toggle("is-typing", Boolean(checkout.cashInput));
     document.getElementById("cashChange").textContent = yen(Math.max(0, change));
     const hint = document.getElementById("cashHint");
     if (!checkout.cashInput) {
@@ -1384,9 +1434,24 @@ document.getElementById("clearCartBtn").addEventListener("click", () => {
 });
 
 document.getElementById("submitOrderBtn").addEventListener("click", openCheckout);
-document.getElementById("closePayBtn").addEventListener("click", () => {
-  document.getElementById("payModal").hidden = true;
-});
+document.getElementById("closePayBtn").addEventListener("click", closeCheckoutToOrder);
+
+const menuSearchEl = document.getElementById("menuSearch");
+if (menuSearchEl) {
+  menuSearchEl.addEventListener("input", () => {
+    menuSearchQuery = menuSearchEl.value;
+    renderMenuGrid();
+  });
+}
+
+const cartToggleBtn = document.getElementById("cartToggleBtn");
+if (cartToggleBtn) {
+  cartToggleBtn.addEventListener("click", () => {
+    const pane = document.getElementById("ticketPane");
+    const expanded = pane ? pane.classList.contains("is-compact") : false;
+    setCartPaneExpanded(expanded);
+  });
+}
 document.getElementById("payMethods").addEventListener("click", (event) => {
   const btn = event.target.closest("[data-pay]");
   if (!btn) return;

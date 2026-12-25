@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=15" />
+  <link rel="stylesheet" href="app.css?v=16" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -35,17 +35,30 @@
     <section id="view-order" class="view is-active">
       <div class="order-layout">
         <div class="menu-pane">
-          <div class="pane-head">
+          <div class="pane-head menu-pane-head">
             <h1>メニューをタップ</h1>
-            <p>選んだ品が注文に入ります</p>
+            <p>絞り込みで探しやすく。注文は下のバーにまとまります</p>
+            <label class="menu-search">
+              <span class="visually-hidden">メニューを絞り込む</span>
+              <input type="search" id="menuSearch" placeholder="例：うどん、定食…" autocomplete="off" enterkeyhint="search" />
+            </label>
           </div>
-          <div id="menuGrid" class="menu-grid"></div>
+          <div class="menu-grid-wrap">
+            <div id="menuGrid" class="menu-grid"></div>
+            <p id="menuSearchEmpty" class="empty menu-search-empty" hidden>該当するメニューがありません</p>
+          </div>
         </div>
 
-        <aside class="ticket-pane">
+        <aside class="ticket-pane is-compact" id="ticketPane">
           <div class="ticket-head">
-            <h2>今回の注文</h2>
-            <button type="button" id="clearCartBtn" class="text-btn">全部消す</button>
+            <div class="ticket-head-main">
+              <h2>今回の注文</h2>
+              <p id="cartCompactSummary" class="cart-compact-summary"></p>
+            </div>
+            <div class="ticket-head-actions">
+              <button type="button" id="cartToggleBtn" class="secondary-btn cart-toggle-btn" aria-expanded="false">詳細</button>
+              <button type="button" id="clearCartBtn" class="text-btn">全部消す</button>
+            </div>
           </div>
           <ul id="cartList" class="cart-list"></ul>
           <p id="cartEmpty" class="empty">まだ品が選ばれていません</p>
@@ -178,8 +191,8 @@
     <div class="pay-card">
       <div class="pay-head">
         <h2>会計</h2>
-        <button type="button" id="closePayBtn" class="text-btn">注文に戻る</button>
       </div>
+      <button type="button" id="closePayBtn" class="secondary-btn pay-back-order-btn">注文を直す（メニューに戻る）</button>
       <p class="pay-total-label">合計</p>
       <strong id="payTotal" class="pay-total">¥0</strong>
       <div id="payMethods" class="pay-methods"></div>
@@ -230,6 +243,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
