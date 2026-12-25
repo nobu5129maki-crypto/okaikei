@@ -8,17 +8,20 @@ const PAYMENTS = [
   { id: "voucher", label: "商品券", hint: "金券・食事券" },
 ];
 
+const NOODLE_NAME = /うどん|そば|蕎麦|ラーメン|麺|パスタ|焼きそば|焼そば/;
+
 const defaultState = () => ({
   largePrice: 100,
+  noodleLargePrice: 100,
   menus: [
-    { id: "m1", name: "からあげ定食", price: 850, stock: 12, lowAt: 5, allowLarge: true },
-    { id: "m2", name: "しょうが焼き定食", price: 900, stock: 8, lowAt: 5, allowLarge: true },
-    { id: "m3", name: "さば塩焼き定食", price: 880, stock: 4, lowAt: 5, allowLarge: true },
-    { id: "m4", name: "カレーライス", price: 750, stock: 10, lowAt: 5, allowLarge: true },
-    { id: "m5", name: "かけうどん", price: 550, stock: 15, lowAt: 5, allowLarge: false },
-    { id: "m6", name: "おにぎり", price: 180, stock: 2, lowAt: 5, allowLarge: false },
-    { id: "m7", name: "コーラ", price: 200, stock: 20, lowAt: 5, allowLarge: false },
-    { id: "m8", name: "お茶", price: 150, stock: 30, lowAt: 5, allowLarge: false },
+    { id: "m1", name: "からあげ定食", price: 850, stock: 12, lowAt: 5, allowLarge: true, largeKind: "rice" },
+    { id: "m2", name: "しょうが焼き定食", price: 900, stock: 8, lowAt: 5, allowLarge: true, largeKind: "rice" },
+    { id: "m3", name: "さば塩焼き定食", price: 880, stock: 4, lowAt: 5, allowLarge: true, largeKind: "rice" },
+    { id: "m4", name: "カレーライス", price: 750, stock: 10, lowAt: 5, allowLarge: true, largeKind: "rice" },
+    { id: "m5", name: "かけうどん", price: 550, stock: 15, lowAt: 5, allowLarge: true, largeKind: "noodle" },
+    { id: "m6", name: "おにぎり", price: 180, stock: 2, lowAt: 5, allowLarge: false, largeKind: "none" },
+    { id: "m7", name: "コーラ", price: 200, stock: 20, lowAt: 5, allowLarge: false, largeKind: "none" },
+    { id: "m8", name: "お茶", price: 150, stock: 30, lowAt: 5, allowLarge: false, largeKind: "none" },
   ],
   orders: [],
   cart: [],
@@ -34,18 +37,32 @@ const todayKey = (d = new Date()) => {
 const monthKey = (d = new Date()) => todayKey(d).slice(0, 7);
 
 let state = loadState();
+saveState();
 let checkout = { method: "", cashInput: "" };
+
+function normalizeMenu(menu) {
+  if (menu.largeKind === "rice" || menu.largeKind === "noodle" || menu.largeKind === "none") {
+    return { ...menu, allowLarge: menu.largeKind !== "none" };
+  }
+  if (NOODLE_NAME.test(menu.name || "")) {
+    return { ...menu, allowLarge: true, largeKind: "noodle" };
+  }
+  if (menu.allowLarge) return { ...menu, largeKind: "rice" };
+  return { ...menu, allowLarge: false, largeKind: "none" };
+}
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
+    const menus = (Array.isArray(parsed.menus) ? parsed.menus : defaultState().menus).map(normalizeMenu);
     return {
       ...defaultState(),
       ...parsed,
+      noodleLargePrice: Number.isFinite(parsed.noodleLargePrice) ? parsed.noodleLargePrice : 100,
       cart: Array.isArray(parsed.cart) ? parsed.cart : [],
-      menus: Array.isArray(parsed.menus) ? parsed.menus : defaultState().menus,
+      menus,
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
     };
   } catch {
@@ -67,10 +84,25 @@ function cartCount(menuId) {
     .reduce((sum, line) => sum + line.qty, 0);
 }
 
+function largeKindOf(menu) {
+  return menu && menu.largeKind ? menu.largeKind : "none";
+}
+
+function largeExtra(menu) {
+  const kind = largeKindOf(menu);
+  if (kind === "noodle") return state.noodleLargePrice;
+  if (kind === "rice") return state.largePrice;
+  return 0;
+}
+
+function largeLabel(menu) {
+  return largeKindOf(menu) === "noodle" ? "麺大盛り" : "ごはん大盛り";
+}
+
 function lineUnit(line) {
   const menu = menuById(line.menuId);
   if (!menu) return 0;
-  return menu.price + (line.large ? state.largePrice : 0);
+  return menu.price + (line.large ? largeExtra(menu) : 0);
 }
 
 function cartTotal() {
@@ -137,17 +169,20 @@ function renderCart() {
     if (!menu) return "";
     return `
       <li class="cart-item">
-        <strong>${escapeHtml(menu.name)}${line.large ? "（大盛り）" : ""}</strong>
+        <div class="cart-item-head">
+          <strong>${escapeHtml(menu.name)}${line.large ? "（大盛り）" : ""}</strong>
+          <button type="button" class="danger-btn" data-remove="${index}">消す</button>
+        </div>
         <div class="qty-row">
           <button type="button" data-qty="${index}" data-delta="-1">−</button>
           <span>${line.qty}</span>
           <button type="button" data-qty="${index}" data-delta="1">＋</button>
           <span>${yen(lineUnit(line) * line.qty)}</span>
         </div>
-        ${menu.allowLarge ? `
+        ${largeKindOf(menu) !== "none" ? `
           <label class="large-row">
             <input type="checkbox" data-large="${index}" ${line.large ? "checked" : ""} />
-            ごはん大盛り（+${yen(state.largePrice)}）
+            ${largeLabel(menu)}（+${yen(largeExtra(menu))}）
           </label>
         ` : ""}
       </li>
@@ -155,13 +190,21 @@ function renderCart() {
   }).join("");
 }
 
+function largeKindText(menu) {
+  const kind = largeKindOf(menu);
+  if (kind === "noodle") return "麺大盛り可";
+  if (kind === "rice") return "ごはん大盛り可";
+  return "大盛りなし";
+}
+
 function renderManage() {
   document.getElementById("largePriceInput").value = state.largePrice;
+  document.getElementById("noodleLargePriceInput").value = state.noodleLargePrice;
   document.getElementById("manageList").innerHTML = state.menus.map((menu) => `
     <div class="manage-row">
       <div>
         <strong>${escapeHtml(menu.name)}</strong>
-        <div class="manage-meta">${yen(menu.price)} ／ 在庫${menu.stock}個 ／ ${menu.allowLarge ? "大盛り可" : "大盛りなし"}</div>
+        <div class="manage-meta">${yen(menu.price)} ／ 在庫${menu.stock}個 ／ ${largeKindText(menu)}</div>
       </div>
       <div class="manage-actions">
         <button type="button" class="secondary-btn" data-edit="${menu.id}">編集</button>
@@ -215,6 +258,14 @@ function changeQty(index, delta) {
   if (delta > 0 && menu && menu.stock - cartCount(line.menuId) <= 0) return;
   line.qty += delta;
   if (line.qty <= 0) state.cart.splice(index, 1);
+  saveState();
+  renderMenuGrid();
+  renderCart();
+}
+
+function removeCartLine(index) {
+  if (!state.cart[index]) return;
+  state.cart.splice(index, 1);
   saveState();
   renderMenuGrid();
   renderCart();
@@ -432,7 +483,7 @@ function resetForm() {
   document.getElementById("menuForm").reset();
   document.getElementById("editId").value = "";
   document.getElementById("itemLow").value = 5;
-  document.getElementById("itemLarge").checked = true;
+  document.getElementById("itemLargeKind").value = "rice";
   document.getElementById("saveMenuBtn").textContent = "メニューを追加";
   document.getElementById("cancelEditBtn").hidden = true;
 }
@@ -457,6 +508,8 @@ document.getElementById("menuGrid").addEventListener("click", (event) => {
 document.getElementById("cartList").addEventListener("click", (event) => {
   const qtyBtn = event.target.closest("[data-qty]");
   if (qtyBtn) changeQty(Number(qtyBtn.dataset.qty), Number(qtyBtn.dataset.delta));
+  const removeBtn = event.target.closest("[data-remove]");
+  if (removeBtn) removeCartLine(Number(removeBtn.dataset.remove));
 });
 
 document.getElementById("cartList").addEventListener("change", (event) => {
@@ -514,7 +567,8 @@ document.getElementById("menuForm").addEventListener("submit", (event) => {
     price: Number(document.getElementById("itemPrice").value),
     stock: Number(document.getElementById("itemStock").value),
     lowAt: Number(document.getElementById("itemLow").value),
-    allowLarge: document.getElementById("itemLarge").checked,
+    largeKind: document.getElementById("itemLargeKind").value,
+    allowLarge: document.getElementById("itemLargeKind").value !== "none",
   };
   if (!payload.name) return;
   if (id) {
@@ -540,7 +594,7 @@ document.getElementById("manageList").addEventListener("click", (event) => {
     document.getElementById("itemPrice").value = menu.price;
     document.getElementById("itemStock").value = menu.stock;
     document.getElementById("itemLow").value = menu.lowAt;
-    document.getElementById("itemLarge").checked = menu.allowLarge;
+    document.getElementById("itemLargeKind").value = largeKindOf(menu);
     document.getElementById("saveMenuBtn").textContent = "変更を保存";
     document.getElementById("cancelEditBtn").hidden = false;
     switchView("menu");
@@ -555,6 +609,13 @@ document.getElementById("manageList").addEventListener("click", (event) => {
 
 document.getElementById("largePriceInput").addEventListener("change", (event) => {
   state.largePrice = Math.max(0, Number(event.target.value) || 0);
+  saveState();
+  renderCart();
+  renderManage();
+});
+
+document.getElementById("noodleLargePriceInput").addEventListener("change", (event) => {
+  state.noodleLargePrice = Math.max(0, Number(event.target.value) || 0);
   saveState();
   renderCart();
   renderManage();

@@ -99,6 +99,16 @@ main { padding: 16px; }
   padding: 10px 0;
 }
 .cart-item:first-child { border-top: 0; }
+.cart-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.cart-item-head .danger-btn {
+  padding: 6px 10px;
+  font-size: 0.82rem;
+}
 .qty-row, .large-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .qty-row button, .icon-btn {
   width: 36px;
@@ -139,6 +149,7 @@ main { padding: 16px; }
 .menu-form input[type="text"],
 .menu-form input[type="number"],
 .menu-form input:not([type]),
+.menu-form select,
 .setting-row input {
   width: 100%;
   margin-top: 4px;

@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=5" />
+  <link rel="stylesheet" href="app.css?v=6" />
   <title>おかいけい 受付</title>
 </head>
 <body>
@@ -83,7 +83,13 @@
         <label>価格<input id="itemPrice" type="number" min="0" step="10" required placeholder="850" /></label>
         <label>在庫数<input id="itemStock" type="number" min="0" step="1" required placeholder="10" /></label>
         <label>残り僅かになる数<input id="itemLow" type="number" min="0" step="1" value="5" /></label>
-        <label class="check"><input id="itemLarge" type="checkbox" checked />ごはん大盛りを付けられる</label>
+        <label>大盛り
+          <select id="itemLargeKind">
+            <option value="none">大盛りなし</option>
+            <option value="rice" selected>ごはん大盛り</option>
+            <option value="noodle">麺大盛り</option>
+          </select>
+        </label>
         <div class="form-actions">
           <button type="submit" class="primary-btn" id="saveMenuBtn">メニューを追加</button>
           <button type="button" class="secondary-btn" id="cancelEditBtn" hidden>編集をやめる</button>
@@ -91,6 +97,9 @@
       </form>
       <label class="setting-row">ごはん大盛りの追加料金
         <input id="largePriceInput" type="number" min="0" step="10" />
+      </label>
+      <label class="setting-row">麺大盛りの追加料金
+        <input id="noodleLargePriceInput" type="number" min="0" step="10" />
       </label>
       <div id="manageList" class="manage-list"></div>
     </section>
@@ -152,6 +161,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
