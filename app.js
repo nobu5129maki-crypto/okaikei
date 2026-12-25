@@ -39,6 +39,8 @@ const monthKey = (d = new Date()) => todayKey(d).slice(0, 7);
 let state = loadState();
 saveState();
 let checkout = { method: "", cashInput: "" };
+let kitchenFilter = "pending";
+let kitchenPollId = null;
 
 function normalizeMenu(menu) {
   if (menu.largeKind === "rice" || menu.largeKind === "noodle" || menu.largeKind === "none") {
@@ -51,19 +53,32 @@ function normalizeMenu(menu) {
   return { ...menu, allowLarge: false, largeKind: "none" };
 }
 
+function normalizeOrder(order) {
+  if (!order || !Array.isArray(order.items)) return order;
+  return {
+    ...order,
+    items: order.items.map((item, index) => ({
+      ...item,
+      lineId: item.lineId || `${order.id}-${index}`,
+      served: Boolean(item.served),
+    })),
+  };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
     const menus = (Array.isArray(parsed.menus) ? parsed.menus : defaultState().menus).map(normalizeMenu);
+    const orders = (Array.isArray(parsed.orders) ? parsed.orders : []).map(normalizeOrder);
     return {
       ...defaultState(),
       ...parsed,
       noodleLargePrice: Number.isFinite(parsed.noodleLargePrice) ? parsed.noodleLargePrice : 100,
       cart: Array.isArray(parsed.cart) ? parsed.cart : [],
       menus,
-      orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+      orders,
     };
   } catch {
     return defaultState();
@@ -126,6 +141,11 @@ function stockClass(menu) {
   return "";
 }
 
+function viewTitle(name) {
+  const map = { order: "受付", kitchen: "厨房", sales: "売上", menu: "メニュー" };
+  return map[name] ? `おかいけい ${map[name]}` : "おかいけい";
+}
+
 function switchView(name) {
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.classList.toggle("is-active", tab.dataset.view === name);
@@ -133,6 +153,33 @@ function switchView(name) {
   document.querySelectorAll(".view").forEach((view) => {
     view.classList.toggle("is-active", view.id === `view-${name}`);
   });
+  document.title = viewTitle(name);
+  if (name === "kitchen") {
+    reloadStateFromStorage();
+    renderKitchen();
+    startKitchenPolling();
+  } else {
+    stopKitchenPolling();
+  }
+}
+
+function reloadStateFromStorage() {
+  state = loadState();
+}
+
+function startKitchenPolling() {
+  stopKitchenPolling();
+  kitchenPollId = window.setInterval(() => {
+    reloadStateFromStorage();
+    renderKitchen();
+  }, 3000);
+}
+
+function stopKitchenPolling() {
+  if (kitchenPollId) {
+    window.clearInterval(kitchenPollId);
+    kitchenPollId = null;
+  }
 }
 
 function renderToday() {
@@ -251,12 +298,133 @@ function renderDailySales() {
     : `<p class="empty">まだ売上はありません</p>`;
 }
 
+function kitchenItemLabel(item) {
+  const large = item.large ? "（大盛り）" : "";
+  const qty = item.qty > 1 ? ` ×${item.qty}` : "";
+  return `${item.name}${large}${qty}`;
+}
+
+function formatOrderTime(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+function orderById(id) {
+  return state.orders.find((order) => order.id === id);
+}
+
+function orderHasPending(order) {
+  return order.items.some((item) => !item.served);
+}
+
+function kitchenPendingCount() {
+  return todayOrders().reduce((sum, order) => (
+    sum + order.items.filter((item) => !item.served).length
+  ), 0);
+}
+
+function sortedKitchenOrders() {
+  return [...todayOrders()].sort((a, b) => {
+    const pendingDiff = Number(orderHasPending(b)) - Number(orderHasPending(a));
+    if (pendingDiff !== 0) return pendingDiff;
+    return a.number - b.number;
+  });
+}
+
+function updateKitchenBadge() {
+  const badge = document.getElementById("kitchenBadge");
+  if (!badge) return;
+  const count = kitchenPendingCount();
+  badge.hidden = count <= 0;
+  badge.textContent = String(count);
+}
+
+function renderKitchen() {
+  const list = document.getElementById("kitchenList");
+  const summary = document.getElementById("kitchenSummary");
+  if (!list || !summary) return;
+
+  const orders = sortedKitchenOrders();
+  const visibleOrders = kitchenFilter === "pending"
+    ? orders.filter((order) => orderHasPending(order))
+    : orders;
+  const pending = kitchenPendingCount();
+
+  summary.textContent = pending
+    ? `未提供の品が ${pending} 件あります`
+    : "未提供の品はありません";
+
+  list.innerHTML = visibleOrders.length ? visibleOrders.map((order) => {
+    const items = [...order.items].sort((a, b) => Number(a.served) - Number(b.served));
+    const allServed = !orderHasPending(order);
+    return `
+      <article class="kitchen-order ${allServed ? "is-done" : ""}">
+        <div class="kitchen-order-head">
+          <div>
+            <span class="kitchen-no">${order.number}</span>
+            ${allServed ? `
+              <button type="button" class="secondary-btn kitchen-all-btn" data-kitchen-all="${order.id}">すべて未提供に戻す</button>
+            ` : `
+              <button type="button" class="secondary-btn kitchen-all-btn" data-kitchen-all="${order.id}">この番号をすべて提供済み</button>
+            `}
+          </div>
+          <div class="kitchen-meta">
+            <div>${formatOrderTime(order.createdAt)}</div>
+            <div>${escapeHtml(order.paymentLabel || "会計済み")}</div>
+          </div>
+        </div>
+        <div class="kitchen-items">
+          ${items.map((item) => `
+            <button
+              type="button"
+              class="kitchen-item ${item.served ? "is-served" : ""}"
+              data-kitchen-order="${order.id}"
+              data-kitchen-line="${item.lineId}"
+            >
+              <div>
+                <strong>${escapeHtml(kitchenItemLabel(item))}</strong>
+                <span>受注番号 ${order.number}</span>
+              </div>
+              <em class="kitchen-state">${item.served ? "提供済み" : "作る"}</em>
+            </button>
+          `).join("")}
+        </div>
+      </article>
+    `;
+  }).join("") : `<p class="empty">${kitchenFilter === "pending" ? "未提供の受注はありません" : "今日の受注はまだありません"}</p>`;
+
+  updateKitchenBadge();
+}
+
+function toggleKitchenItem(orderId, lineId) {
+  const order = orderById(orderId);
+  if (!order) return;
+  const item = order.items.find((row) => row.lineId === lineId);
+  if (!item) return;
+  item.served = !item.served;
+  saveState();
+  renderKitchen();
+}
+
+function setKitchenOrderServed(orderId, served) {
+  const order = orderById(orderId);
+  if (!order) return;
+  order.items.forEach((item) => {
+    item.served = served;
+  });
+  saveState();
+  renderKitchen();
+}
+
 function renderAll() {
   renderToday();
   renderMenuGrid();
   renderCart();
   renderManage();
   renderDailySales();
+  renderKitchen();
+  updateKitchenBadge();
 }
 
 function addToCart(menuId) {
@@ -398,16 +566,19 @@ function submitOrder() {
     }
   }
 
-  const items = state.cart.map((line) => {
+  const stamp = Date.now();
+  const items = state.cart.map((line, index) => {
     const menu = menuById(line.menuId);
     menu.stock -= line.qty;
     return {
+      lineId: `l${stamp}-${index}`,
       menuId: menu.id,
       name: menu.name,
       qty: line.qty,
       large: line.large,
       unitPrice: lineUnit(line),
       lineTotal: lineUnit(line) * line.qty,
+      served: false,
     };
   });
 
@@ -518,6 +689,47 @@ function escapeHtml(value) {
 
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => switchView(tab.dataset.view));
+});
+
+document.querySelectorAll(".kitchen-filter").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    kitchenFilter = btn.dataset.kitchenFilter;
+    document.querySelectorAll(".kitchen-filter").forEach((el) => {
+      el.classList.toggle("is-active", el.dataset.kitchenFilter === kitchenFilter);
+    });
+    renderKitchen();
+  });
+});
+
+document.getElementById("kitchenList").addEventListener("click", (event) => {
+  const itemBtn = event.target.closest("[data-kitchen-line]");
+  if (itemBtn) {
+    toggleKitchenItem(itemBtn.dataset.kitchenOrder, itemBtn.dataset.kitchenLine);
+    return;
+  }
+  const allBtn = event.target.closest("[data-kitchen-all]");
+  if (allBtn) {
+    const order = orderById(allBtn.dataset.kitchenAll);
+    if (!order) return;
+    setKitchenOrderServed(allBtn.dataset.kitchenAll, orderHasPending(order));
+  }
+});
+
+document.getElementById("kitchenRefreshBtn").addEventListener("click", () => {
+  reloadStateFromStorage();
+  renderKitchen();
+});
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== STORAGE_KEY) return;
+  reloadStateFromStorage();
+  renderAll();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  reloadStateFromStorage();
+  renderAll();
 });
 
 document.getElementById("menuGrid").addEventListener("click", (event) => {

@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=7" />
-  <title>おかいけい 受付</title>
+  <link rel="stylesheet" href="app.css?v=8" />
+  <title>おかいけい</title>
 </head>
 <body>
   <header class="topbar">
@@ -22,8 +22,12 @@
     </div>
     <nav class="tabs" aria-label="画面切り替え">
       <button type="button" class="tab is-active" data-view="order">受付</button>
-      <button type="button" class="tab" data-view="sales">売上</button>
-      <button type="button" class="tab" data-view="menu">メニュー</button>
+      <button type="button" class="tab tab-kitchen" data-view="kitchen">
+        厨房
+        <span id="kitchenBadge" class="tab-badge" hidden></span>
+      </button>
+      <button type="button" class="tab tab-sub" data-view="sales">売上</button>
+      <button type="button" class="tab tab-sub" data-view="menu">メニュー</button>
     </nav>
   </header>
 
@@ -54,6 +58,22 @@
           </div>
         </aside>
       </div>
+    </section>
+
+    <section id="view-kitchen" class="view">
+      <div class="pane-head kitchen-head">
+        <div>
+          <h1>厨房</h1>
+          <p>品をタップすると色が変わり、提供済みかどうかが分かります</p>
+        </div>
+        <button type="button" id="kitchenRefreshBtn" class="secondary-btn kitchen-refresh">更新</button>
+      </div>
+      <div class="kitchen-toolbar">
+        <button type="button" class="kitchen-filter is-active" data-kitchen-filter="pending">未提供だけ</button>
+        <button type="button" class="kitchen-filter" data-kitchen-filter="all">すべて</button>
+      </div>
+      <p id="kitchenSummary" class="kitchen-summary"></p>
+      <div id="kitchenList" class="kitchen-list"></div>
     </section>
 
     <section id="view-sales" class="view">
@@ -162,6 +182,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
