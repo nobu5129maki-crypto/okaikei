@@ -468,7 +468,7 @@ function restockMenu(menuId, amount) {
   renderManage();
 }
 
-function salesAggregated(period) {
+function salesTotalsMap(period) {
   const map = {};
   state.orders.filter((order) => !order.cancelled).forEach((order) => {
     let key = order.date;
@@ -476,9 +476,31 @@ function salesAggregated(period) {
     if (period === "year") key = order.date.slice(0, 4);
     map[key] = (map[key] || 0) + order.total;
   });
-  let rows = Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
+  return map;
+}
+
+function salesAggregated(period) {
+  let rows = Object.entries(salesTotalsMap(period)).sort((a, b) => a[0].localeCompare(b[0]));
   if (period === "day" && rows.length > 31) rows = rows.slice(-31);
+  if (period === "month" && rows.length > 18) rows = rows.slice(-18);
   return rows;
+}
+
+function salesPrevPeriodKey(period, key) {
+  if (period === "month") {
+    const [y, m] = key.split("-");
+    return `${Number(y) - 1}-${m}`;
+  }
+  if (period === "year") return String(Number(key) - 1);
+  return "";
+}
+
+function salesCompareDeltaText(current, previous) {
+  if (previous <= 0) return current > 0 ? "前年データなし" : "";
+  const diff = current - previous;
+  const pct = Math.round((diff / previous) * 100);
+  const sign = diff > 0 ? "+" : "";
+  return `${sign}${yen(diff)}（${sign}${pct}%）`;
 }
 
 function formatSalesLabel(period, key) {
@@ -510,14 +532,84 @@ function renderBarRows(rows, labelFn) {
   `).join("");
 }
 
+function renderCompareBarRows(period, rows, totalsMap) {
+  const max = rows.reduce((peak, [key, value]) => {
+    const prev = totalsMap[salesPrevPeriodKey(period, key)] || 0;
+    return Math.max(peak, value, prev);
+  }, 0) || 1;
+  const prevWord = period === "month" ? "前年同月" : "前年";
+  return rows.map(([key, value]) => {
+    const prev = totalsMap[salesPrevPeriodKey(period, key)] || 0;
+    const delta = salesCompareDeltaText(value, prev);
+    return `
+      <div class="compare-bar-block">
+        <div class="compare-bar-title">${escapeHtml(formatSalesLabel(period, key))}</div>
+        ${delta ? `<p class="compare-bar-delta">${escapeHtml(delta)}</p>` : ""}
+        <div class="bar-row">
+          <span>今年</span>
+          <div class="bar-track"><div class="bar-fill bar-fill-current" style="width:${Math.round(value / max * 100)}%"></div></div>
+          <strong>${yen(value)}</strong>
+        </div>
+        <div class="bar-row">
+          <span>${prevWord}</span>
+          <div class="bar-track"><div class="bar-fill bar-fill-prev" style="width:${Math.round(prev / max * 100)}%"></div></div>
+          <strong>${yen(prev)}</strong>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCompareVerticalChart(period, rows, totalsMap) {
+  const max = rows.reduce((peak, [key, value]) => {
+    const prev = totalsMap[salesPrevPeriodKey(period, key)] || 0;
+    return Math.max(peak, value, prev);
+  }, 0) || 1;
+  const prevShort = period === "month" ? "前年" : "前年";
+  return `
+    <div class="chart-legend">
+      <span class="legend-current">今年</span>
+      <span class="legend-prev">${period === "month" ? "前年同月" : "前年"}</span>
+    </div>
+    <div class="chart-bars chart-bars-compare" aria-label="前年比較の棒グラフ">
+      ${rows.map(([key, value]) => {
+        const prev = totalsMap[salesPrevPeriodKey(period, key)] || 0;
+        return `
+          <div class="chart-bar-group">
+            <div class="chart-bar-pair">
+              <div class="chart-bar-col chart-bar-col-compare">
+                <div class="chart-bar-value">${yen(value)}</div>
+                <div class="chart-bar chart-bar-current" style="height:${Math.max(6, Math.round(value / max * 160))}px" title="今年"></div>
+                <div class="chart-bar-mini-label">今年</div>
+              </div>
+              <div class="chart-bar-col chart-bar-col-compare">
+                <div class="chart-bar-value">${yen(prev)}</div>
+                <div class="chart-bar chart-bar-prev" style="height:${Math.max(6, Math.round(prev / max * 160))}px" title="${prevShort}"></div>
+                <div class="chart-bar-mini-label">${prevShort}</div>
+              </div>
+            </div>
+            <div class="chart-bar-label">${escapeHtml(formatSalesLabel(period, key))}</div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
 function renderSalesChart() {
   const panel = document.getElementById("salesChartPanel");
   if (!panel) return;
 
   const rows = salesAggregated(salesPeriod);
-  const titles = { day: "日別売上", month: "月別売上", year: "年別売上" };
+  const titles = {
+    day: "日別売上",
+    month: "月別売上（前年同月比較）",
+    year: "年別売上（前年比較）",
+  };
   const total = rows.reduce((sum, row) => sum + row[1], 0);
   const max = rows.reduce((m, row) => Math.max(m, row[1]), 0) || 1;
+  const totalsMap = salesTotalsMap(salesPeriod);
+  const compareMode = salesPeriod === "month" || salesPeriod === "year";
 
   document.querySelectorAll(".sales-period").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.salesPeriod === salesPeriod);
@@ -526,7 +618,10 @@ function renderSalesChart() {
   panel.innerHTML = rows.length ? `
     <p>${titles[salesPeriod]}</p>
     <div class="big-number">${yen(total)}</div>
-    <p>${rows.length}${salesPeriodUnit(salesPeriod)}分の合計</p>
+    <p>${rows.length}${salesPeriodUnit(salesPeriod)}分を表示${compareMode ? "（棒は今年と前年を並べて表示）" : ""}</p>
+    ${compareMode
+      ? renderCompareVerticalChart(salesPeriod, rows, totalsMap)
+      : `
     <div class="chart-bars" aria-label="${titles[salesPeriod]}の棒グラフ">
       ${rows.map(([key, value]) => `
         <div class="chart-bar-col">
@@ -536,8 +631,11 @@ function renderSalesChart() {
         </div>
       `).join("")}
     </div>
+    `}
     <h2 class="subhead">内訳</h2>
-    ${renderBarRows(rows, (key) => formatSalesLabel(salesPeriod, key))}
+    ${compareMode
+      ? renderCompareBarRows(salesPeriod, rows, totalsMap)
+      : renderBarRows(rows, (key) => formatSalesLabel(salesPeriod, key))}
   ` : `<p class="empty">まだ${titles[salesPeriod]}のデータはありません</p>`;
 }
 
