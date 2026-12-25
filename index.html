@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=14" />
+  <link rel="stylesheet" href="app.css?v=15" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -154,6 +154,21 @@
       <label class="setting-row">麺大盛りの追加料金
         <input id="noodleLargePriceInput" type="number" min="0" step="10" />
       </label>
+      <h2 class="subhead">受注番号（番号札の使い方）</h2>
+      <p class="setting-note">これまでの挙動は「毎日1から」・上限なしでした。札を1～200枚などで回す場合は下を変更してください。</p>
+      <label class="setting-row setting-row-wide">番号の付け方
+        <select id="orderNumberMode">
+          <option value="daily">毎日1から（その日だけ連番）</option>
+          <option value="cycle">1～上限を回す（日をまたいで再利用）</option>
+        </select>
+      </label>
+      <label class="setting-row">いちばん小さい番号
+        <input id="orderNumberMin" type="number" min="1" max="999" step="1" inputmode="numeric" />
+      </label>
+      <label class="setting-row">いちばん大きい番号（0＝上限なし）
+        <input id="orderNumberMax" type="number" min="0" max="999" step="1" inputmode="numeric" />
+      </label>
+      <p id="orderNumberHint" class="setting-note"></p>
       <h2 class="subhead">在庫を補充</h2>
       <div id="manageList" class="manage-list"></div>
     </section>
@@ -215,6 +230,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

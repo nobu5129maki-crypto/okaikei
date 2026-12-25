@@ -26,6 +26,10 @@ const defaultState = () => ({
   ],
   orders: [],
   cart: [],
+  orderNumberMin: 1,
+  orderNumberMax: 200,
+  orderNumberMode: "cycle",
+  orderNumberCursor: null,
 });
 
 const yen = (n) => `¥${Number(n).toLocaleString("ja-JP")}`;
@@ -298,13 +302,24 @@ function loadState() {
     const parsed = JSON.parse(raw);
     const menus = (Array.isArray(parsed.menus) ? parsed.menus : defaultState().menus).map(normalizeMenu);
     const orders = (Array.isArray(parsed.orders) ? parsed.orders : []).map(normalizeOrder);
+    const base = defaultState();
     return {
-      ...defaultState(),
+      ...base,
       ...parsed,
       noodleLargePrice: Number.isFinite(parsed.noodleLargePrice) ? parsed.noodleLargePrice : 100,
       cart: Array.isArray(parsed.cart) ? parsed.cart : [],
       menus,
       orders,
+      orderNumberMin: Number.isFinite(Number(parsed.orderNumberMin))
+        ? Math.max(1, Math.floor(Number(parsed.orderNumberMin)))
+        : 1,
+      orderNumberMax: parsed.orderNumberMax === undefined || parsed.orderNumberMax === null
+        ? 0
+        : Math.max(0, Math.floor(Number(parsed.orderNumberMax) || 0)),
+      orderNumberMode: parsed.orderNumberMode === "cycle" ? "cycle" : "daily",
+      orderNumberCursor: Number.isFinite(Number(parsed.orderNumberCursor))
+        ? Number(parsed.orderNumberCursor)
+        : null,
     };
   } catch {
     return defaultState();
@@ -355,9 +370,77 @@ function todayOrders() {
   return state.orders.filter((order) => order.date === key && !order.cancelled);
 }
 
+function orderNumberSettings() {
+  const min = Math.max(1, Math.floor(Number(state.orderNumberMin) || 1));
+  let max = Math.floor(Number(state.orderNumberMax) || 0);
+  if (max > 0 && max < min) max = min;
+  const mode = state.orderNumberMode === "cycle" ? "cycle" : "daily";
+  return { min, max, mode };
+}
+
+function wrapOrderNumber(value, min, max) {
+  if (max <= 0) return Math.max(min, value);
+  if (value > max) return min;
+  return value;
+}
+
 function nextOrderNumber() {
+  const { min, max, mode } = orderNumberSettings();
+
+  if (mode === "cycle") {
+    let cursor = Number(state.orderNumberCursor);
+    if (!Number.isFinite(cursor)) {
+      const nums = state.orders.filter((order) => !order.cancelled).map((order) => order.number);
+      cursor = nums.length ? Math.max(...nums) : min - 1;
+    }
+    let next = cursor + 1;
+    if (max > 0) {
+      if (next > max || next < min) next = min;
+    } else {
+      next = Math.max(min, next);
+    }
+    state.orderNumberCursor = next;
+    return next;
+  }
+
   const nums = todayOrders().map((order) => order.number);
-  return nums.length ? Math.max(...nums) + 1 : 1;
+  const next = nums.length ? Math.max(...nums) + 1 : min;
+  return wrapOrderNumber(next, min, max);
+}
+
+function applyOrderNumberSettingsFromUi() {
+  const minEl = document.getElementById("orderNumberMin");
+  const maxEl = document.getElementById("orderNumberMax");
+  const modeEl = document.getElementById("orderNumberMode");
+  if (!minEl || !maxEl || !modeEl) return;
+  state.orderNumberMin = Math.max(1, Math.floor(Number(minEl.value) || 1));
+  state.orderNumberMax = Math.max(0, Math.floor(Number(maxEl.value) || 0));
+  state.orderNumberMode = modeEl.value === "cycle" ? "cycle" : "daily";
+  saveState();
+  renderOrderNumberSettings();
+}
+
+function renderOrderNumberSettings() {
+  const modeEl = document.getElementById("orderNumberMode");
+  const minEl = document.getElementById("orderNumberMin");
+  const maxEl = document.getElementById("orderNumberMax");
+  const hintEl = document.getElementById("orderNumberHint");
+  const { min, max, mode } = orderNumberSettings();
+  if (modeEl) modeEl.value = mode;
+  if (minEl) minEl.value = String(min);
+  if (maxEl) maxEl.value = String(max > 0 ? max : 0);
+  if (hintEl) {
+    const { min: mi, max: ma, mode: mo } = orderNumberSettings();
+    const rangeText = ma > 0 ? `${mi}～${ma}番` : `${mi}番から上限なし`;
+    if (mo === "cycle") {
+      const cur = Number.isFinite(Number(state.orderNumberCursor)) ? state.orderNumberCursor : null;
+      hintEl.textContent = cur != null
+        ? `現在の方式：${rangeText}を回し続けます。直前に出した番号は ${cur} です。`
+        : `現在の方式：${rangeText}を回し続けます（日付が変わっても${mi}からやり直しにはなりません）。`;
+    } else {
+      hintEl.textContent = `現在の方式：毎日${mi}番から。${ma > 0 ? `1日のうちに${ma}番を超えたら${mi}番に戻ります。` : "上限はありません。"}`;
+    }
+  }
 }
 
 function stockClass(menu) {
@@ -475,6 +558,7 @@ function largeKindText(menu) {
 function renderManage() {
   document.getElementById("largePriceInput").value = state.largePrice;
   document.getElementById("noodleLargePriceInput").value = state.noodleLargePrice;
+  renderOrderNumberSettings();
   document.getElementById("manageList").innerHTML = state.menus.map((menu) => `
     <div class="manage-item">
       <div class="manage-row">
@@ -1415,6 +1499,12 @@ document.getElementById("noodleLargePriceInput").addEventListener("change", (eve
   saveState();
   renderCart();
   renderManage();
+});
+
+["orderNumberMode", "orderNumberMin", "orderNumberMax"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener("change", applyOrderNumberSettingsFromUi);
 });
 
 renderAll();
