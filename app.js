@@ -56,17 +56,30 @@ function clamp01(n, fallback = 0.75) {
   return Math.min(1, Math.max(0, value));
 }
 
+const KITCHEN_SOUND_PRESETS = [
+  { id: "chime", label: "チャイム" },
+  { id: "bell", label: "ベル" },
+  { id: "ping", label: "ピン" },
+  { id: "double", label: "2回ベル" },
+  { id: "retro", label: "レトロ" },
+];
+
+function normalizeKitchenSoundPreset(id) {
+  return KITCHEN_SOUND_PRESETS.some((preset) => preset.id === id) ? id : "chime";
+}
+
 function loadKitchenSoundSettings() {
   try {
     const raw = localStorage.getItem(KITCHEN_SOUND_KEY);
-    if (!raw) return { enabled: true, volume: 0.75 };
+    if (!raw) return { enabled: true, volume: 0.75, preset: "chime" };
     const parsed = JSON.parse(raw);
     return {
       enabled: parsed.enabled !== false,
       volume: clamp01(parsed.volume, 0.75),
+      preset: normalizeKitchenSoundPreset(parsed.preset),
     };
   } catch {
-    return { enabled: true, volume: 0.75 };
+    return { enabled: true, volume: 0.75, preset: "chime" };
   }
 }
 
@@ -103,26 +116,65 @@ async function unlockKitchenAudio() {
   return ctx.state === "running";
 }
 
+function kitchenTone(ctx, { freq, type = "sine", at, duration = 0.28, peak }) {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const level = Math.max(peak, 0.0001);
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(level, at + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + duration + 0.05);
+}
+
+function playKitchenPreset(ctx, presetId, peak, start) {
+  const id = normalizeKitchenSoundPreset(presetId);
+  if (id === "bell") {
+    kitchenTone(ctx, { freq: 698, type: "sine", at: start, duration: 0.62, peak: peak * 1.05 });
+    return;
+  }
+  if (id === "ping") {
+    kitchenTone(ctx, { freq: 1244, type: "sine", at: start, duration: 0.12, peak });
+    return;
+  }
+  if (id === "double") {
+    kitchenTone(ctx, { freq: 880, type: "triangle", at: start, duration: 0.22, peak });
+    kitchenTone(ctx, { freq: 988, type: "triangle", at: start + 0.26, duration: 0.28, peak });
+    return;
+  }
+  if (id === "retro") {
+    [523, 659, 784, 1046].forEach((freq, index) => {
+      kitchenTone(ctx, {
+        freq,
+        type: "square",
+        at: start + index * 0.09,
+        duration: 0.11,
+        peak: peak * 0.65,
+      });
+    });
+    return;
+  }
+  [784, 1046, 1318].forEach((freq, index) => {
+    kitchenTone(ctx, {
+      freq,
+      type: "triangle",
+      at: start + index * 0.14,
+      duration: 0.28,
+      peak,
+    });
+  });
+}
+
 function playKitchenChime() {
   if (!kitchenSound.enabled) return false;
   const ctx = getKitchenAudioContext();
   if (!ctx || ctx.state !== "running") return false;
   const peak = kitchenSound.volume * 0.38;
-  const start = ctx.currentTime;
-  [784, 1046, 1318].forEach((freq, index) => {
-    const t = start + index * 0.14;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0001), t + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.3);
-  });
+  playKitchenPreset(ctx, kitchenSound.preset, peak, ctx.currentTime);
   return true;
 }
 
@@ -170,6 +222,9 @@ function syncKitchenSoundUi() {
   if (enabled) enabled.checked = kitchenSound.enabled;
   if (volume) volume.value = String(Math.round(kitchenSound.volume * 100));
   if (volumeLabel) volumeLabel.textContent = `${Math.round(kitchenSound.volume * 100)}%`;
+  document.querySelectorAll("[data-kitchen-sound-kind]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.kitchenSoundKind === kitchenSound.preset);
+  });
 }
 
 function normalizeMenu(menu) {
@@ -1035,6 +1090,19 @@ if (kitchenSoundTestBtn) {
     }
     const played = playKitchenChime();
     showKitchenNotice(played ? "試聴しました" : "音がオフになっています");
+  });
+}
+
+const kitchenSoundKindsEl = document.getElementById("kitchenSoundKinds");
+if (kitchenSoundKindsEl) {
+  kitchenSoundKindsEl.addEventListener("click", async (event) => {
+    const btn = event.target.closest("[data-kitchen-sound-kind]");
+    if (!btn) return;
+    kitchenSound.preset = normalizeKitchenSoundPreset(btn.dataset.kitchenSoundKind);
+    saveKitchenSoundSettings();
+    syncKitchenSoundUi();
+    const ok = await unlockKitchenAudio();
+    if (ok && kitchenSound.enabled) playKitchenChime();
   });
 }
 

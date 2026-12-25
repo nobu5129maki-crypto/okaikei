@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=11" />
+  <link rel="stylesheet" href="app.css?v=12" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -79,6 +79,14 @@
           <strong id="kitchenSoundVolumeLabel">75%</strong>
         </label>
         <button type="button" id="kitchenSoundTestBtn" class="secondary-btn kitchen-sound-test">試聴</button>
+        <div id="kitchenSoundKinds" class="kitchen-sound-kinds" role="group" aria-label="音の種類">
+          <span class="kitchen-sound-kinds-label">音の種類</span>
+          <button type="button" class="kitchen-sound-kind is-active" data-kitchen-sound-kind="chime">チャイム</button>
+          <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="bell">ベル</button>
+          <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="ping">ピン</button>
+          <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="double">2回ベル</button>
+          <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="retro">レトロ</button>
+        </div>
       </div>
       <div class="kitchen-toolbar">
         <button type="button" class="kitchen-filter is-active" data-kitchen-filter="pending">未提供だけ</button>
@@ -200,6 +208,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

@@ -431,6 +431,30 @@ main { padding: 16px; }
   font-size: 0.95rem;
 }
 .kitchen-sound-test { flex-shrink: 0; }
+.kitchen-sound-kinds {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kitchen-sound-kinds-label {
+  font-weight: 800;
+  margin-right: 2px;
+}
+.kitchen-sound-kind {
+  border: 2px solid var(--line);
+  background: white;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-weight: 800;
+  font-size: 0.88rem;
+}
+.kitchen-sound-kind.is-active {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
 .kitchen-summary {
   margin: 0 0 12px;
   color: var(--muted);
