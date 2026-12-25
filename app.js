@@ -41,6 +41,8 @@ saveState();
 let checkout = { method: "", cashInput: "" };
 let kitchenFilter = "pending";
 let kitchenPollId = null;
+let kitchenUndo = null;
+let kitchenNoticeTimer = null;
 let salesPeriod = "day";
 
 function normalizeMenu(menu) {
@@ -410,7 +412,7 @@ function renderKitchen() {
   const pending = kitchenPendingCount();
 
   summary.textContent = pending
-    ? `未提供の品が ${pending} 件あります`
+    ? `未提供の品が ${pending} 件あります。押し間違えたら「直前の操作を取り消す」を押してください`
     : "未提供の品はありません";
 
   list.innerHTML = visibleOrders.length ? visibleOrders.map((order) => {
@@ -434,18 +436,27 @@ function renderKitchen() {
         </div>
         <div class="kitchen-items">
           ${items.map((item) => `
-            <button
-              type="button"
-              class="kitchen-item ${item.served ? "is-served" : ""}"
-              data-kitchen-order="${order.id}"
-              data-kitchen-line="${item.lineId}"
-            >
-              <div>
+            <div class="kitchen-item ${item.served ? "is-served" : ""}">
+              <div class="kitchen-item-body">
                 <strong>${escapeHtml(kitchenItemLabel(item))}</strong>
-                <span>受注番号 ${order.number}</span>
+                <span>受注番号 ${order.number} ／ ${item.served ? "提供済み" : "未提供"}</span>
               </div>
-              <em class="kitchen-state">${item.served ? "提供済み" : "作る"}</em>
-            </button>
+              ${item.served ? `
+                <button
+                  type="button"
+                  class="kitchen-mistake-btn"
+                  data-kitchen-revert="${order.id}"
+                  data-kitchen-line="${item.lineId}"
+                >押し間違え・戻す</button>
+              ` : `
+                <button
+                  type="button"
+                  class="kitchen-serve-btn"
+                  data-kitchen-serve="${order.id}"
+                  data-kitchen-line="${item.lineId}"
+                >提供済み</button>
+              `}
+            </div>
           `).join("")}
         </div>
       </article>
@@ -453,26 +464,103 @@ function renderKitchen() {
   }).join("") : `<p class="empty">${kitchenFilter === "pending" ? "未提供の受注はありません" : "今日の受注はまだありません"}</p>`;
 
   updateKitchenBadge();
+  updateKitchenUndoButton();
 }
 
-function toggleKitchenItem(orderId, lineId) {
+function setKitchenUndo(action) {
+  kitchenUndo = action;
+  updateKitchenUndoButton();
+}
+
+function updateKitchenUndoButton() {
+  const btn = document.getElementById("kitchenUndoBtn");
+  if (!btn) return;
+  btn.disabled = !kitchenUndo;
+  btn.textContent = kitchenUndo
+    ? `直前の操作を取り消す（${kitchenUndo.label}）`
+    : "直前の操作を取り消す";
+}
+
+function showKitchenNotice(message) {
+  const notice = document.getElementById("kitchenNotice");
+  if (!notice) return;
+  notice.textContent = message;
+  notice.hidden = false;
+  if (kitchenNoticeTimer) window.clearTimeout(kitchenNoticeTimer);
+  kitchenNoticeTimer = window.setTimeout(() => {
+    notice.hidden = true;
+  }, 3500);
+}
+
+function markKitchenItemServed(orderId, lineId, served, recordUndo = true) {
   const order = orderById(orderId);
   if (!order) return;
   const item = order.items.find((row) => row.lineId === lineId);
-  if (!item) return;
-  item.served = !item.served;
+  if (!item || item.served === served) return;
+  const label = kitchenItemLabel(item);
+  if (recordUndo) {
+    setKitchenUndo({
+      type: "item",
+      orderId,
+      lineId,
+      prevServed: item.served,
+      label,
+    });
+  }
+  item.served = served;
   saveState();
   renderKitchen();
+  showKitchenNotice(served ? `${label} を提供済みにしました` : `${label} を未提供に戻しました`);
 }
 
 function setKitchenOrderServed(orderId, served) {
   const order = orderById(orderId);
   if (!order) return;
+  const before = order.items.map((item) => ({ lineId: item.lineId, served: item.served }));
+  const shouldChange = order.items.some((item) => item.served !== served);
+  if (!shouldChange) return;
+  setKitchenUndo({
+    type: "bulk",
+    orderId,
+    before,
+    label: `${order.number}番`,
+  });
   order.items.forEach((item) => {
     item.served = served;
   });
   saveState();
   renderKitchen();
+  showKitchenNotice(served
+    ? `${order.number}番の品をすべて提供済みにしました`
+    : `${order.number}番の品をすべて未提供に戻しました`);
+}
+
+function undoKitchenAction() {
+  if (!kitchenUndo) return;
+  const action = kitchenUndo;
+  kitchenUndo = null;
+  if (action.type === "item") {
+    const order = orderById(action.orderId);
+    const item = order?.items.find((row) => row.lineId === action.lineId);
+    if (item) item.served = action.prevServed;
+    saveState();
+    renderKitchen();
+    showKitchenNotice(`${action.label} の操作を取り消しました`);
+    return;
+  }
+  if (action.type === "bulk") {
+    const order = orderById(action.orderId);
+    if (order) {
+      action.before.forEach((row) => {
+        const item = order.items.find((entry) => entry.lineId === row.lineId);
+        if (item) item.served = row.served;
+      });
+      saveState();
+      renderKitchen();
+      showKitchenNotice(`${action.label} の一括操作を取り消しました`);
+    }
+  }
+  updateKitchenUndoButton();
 }
 
 function renderAll() {
@@ -761,9 +849,14 @@ document.querySelectorAll(".kitchen-filter").forEach((btn) => {
 });
 
 document.getElementById("kitchenList").addEventListener("click", (event) => {
-  const itemBtn = event.target.closest("[data-kitchen-line]");
-  if (itemBtn) {
-    toggleKitchenItem(itemBtn.dataset.kitchenOrder, itemBtn.dataset.kitchenLine);
+  const serveBtn = event.target.closest("[data-kitchen-serve]");
+  if (serveBtn) {
+    markKitchenItemServed(serveBtn.dataset.kitchenServe, serveBtn.dataset.kitchenLine, true);
+    return;
+  }
+  const revertBtn = event.target.closest("[data-kitchen-revert]");
+  if (revertBtn) {
+    markKitchenItemServed(revertBtn.dataset.kitchenRevert, revertBtn.dataset.kitchenLine, false);
     return;
   }
   const allBtn = event.target.closest("[data-kitchen-all]");
@@ -773,6 +866,8 @@ document.getElementById("kitchenList").addEventListener("click", (event) => {
     setKitchenOrderServed(allBtn.dataset.kitchenAll, orderHasPending(order));
   }
 });
+
+document.getElementById("kitchenUndoBtn").addEventListener("click", undoKitchenAction);
 
 document.getElementById("kitchenRefreshBtn").addEventListener("click", () => {
   reloadStateFromStorage();

@@ -351,7 +351,30 @@ main { padding: 16px; }
   gap: 12px;
 }
 .kitchen-refresh { width: auto; flex-shrink: 0; }
-.kitchen-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+.kitchen-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.kitchen-undo-btn {
+  margin-left: auto;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px;
+  background: #fde8e4;
+  color: var(--danger);
+  font-weight: 800;
+}
+.kitchen-undo-btn:disabled { opacity: 0.45; }
+.kitchen-notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e8f4ec;
+  color: var(--ok);
+  font-weight: 700;
+}
 .kitchen-filter {
   border: 1px solid var(--line);
   background: var(--card);
@@ -408,32 +431,36 @@ main { padding: 16px; }
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  width: 100%;
   border: 2px solid #f0c27b;
   background: #fff4dc;
   border-radius: 14px;
-  padding: 14px 12px;
-  text-align: left;
+  padding: 12px;
   min-height: 58px;
-}
-.kitchen-item strong { font-size: 1.05rem; }
-.kitchen-item span { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
-.kitchen-state {
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: white;
-  color: var(--warn);
-  font-weight: 800;
-  font-size: 0.82rem;
 }
 .kitchen-item.is-served {
   border-color: #b9d7c5;
   background: #e8f4ec;
 }
-.kitchen-item.is-served .kitchen-state {
+.kitchen-item-body { flex: 1; min-width: 0; }
+.kitchen-item strong { font-size: 1.05rem; display: block; }
+.kitchen-item span { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+.kitchen-serve-btn,
+.kitchen-mistake-btn {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-weight: 800;
+  min-width: 118px;
+}
+.kitchen-serve-btn {
+  background: var(--ink);
+  color: white;
+}
+.kitchen-mistake-btn {
   background: white;
-  color: var(--ok);
+  color: var(--danger);
+  border: 1px solid #efc2bb;
 }
 .kitchen-all-btn {
   width: auto;
@@ -454,4 +481,7 @@ main { padding: 16px; }
   .pay-total { font-size: 2rem; }
   .quick-cash button, .calc-grid button { min-height: 44px; font-size: 1rem; }
   .cash-display strong { font-size: 1.3rem; }
+  .kitchen-item { flex-direction: column; align-items: stretch; }
+  .kitchen-serve-btn, .kitchen-mistake-btn { width: 100%; min-width: 0; }
+  .kitchen-undo-btn { margin-left: 0; width: 100%; }
 }

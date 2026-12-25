@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=9" />
+  <link rel="stylesheet" href="app.css?v=10" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -64,14 +64,16 @@
       <div class="pane-head kitchen-head">
         <div>
           <h1>厨房</h1>
-          <p>品をタップすると色が変わり、提供済みかどうかが分かります</p>
+          <p>「提供済み」で完了します。押し間違えたときは「戻す」か「直前の操作を取り消す」</p>
         </div>
         <button type="button" id="kitchenRefreshBtn" class="secondary-btn kitchen-refresh">更新</button>
       </div>
       <div class="kitchen-toolbar">
         <button type="button" class="kitchen-filter is-active" data-kitchen-filter="pending">未提供だけ</button>
         <button type="button" class="kitchen-filter" data-kitchen-filter="all">すべて</button>
+        <button type="button" id="kitchenUndoBtn" class="kitchen-undo-btn" disabled>直前の操作を取り消す</button>
       </div>
+      <p id="kitchenNotice" class="kitchen-notice" hidden></p>
       <p id="kitchenSummary" class="kitchen-summary"></p>
       <div id="kitchenList" class="kitchen-list"></div>
     </section>
@@ -186,6 +188,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
