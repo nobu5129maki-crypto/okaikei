@@ -1,4 +1,5 @@
 const STORAGE_KEY = "okaikei-v1";
+const KITCHEN_SOUND_KEY = "okaikei-kitchen-sound";
 const PAYMENTS = [
   { id: "cash", label: "現金", hint: "おつりを計算します", cash: true },
   { id: "ic", label: "交通系IC", hint: "Suica / PASMO など" },
@@ -44,6 +45,132 @@ let kitchenPollId = null;
 let kitchenUndo = null;
 let kitchenNoticeTimer = null;
 let salesPeriod = "day";
+let kitchenSoundSeeded = false;
+let kitchenSeenOrderIds = new Set();
+let kitchenSeenDate = todayKey();
+let kitchenAudioCtx = null;
+
+function clamp01(n, fallback = 0.75) {
+  const value = Number(n);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(1, Math.max(0, value));
+}
+
+function loadKitchenSoundSettings() {
+  try {
+    const raw = localStorage.getItem(KITCHEN_SOUND_KEY);
+    if (!raw) return { enabled: true, volume: 0.75 };
+    const parsed = JSON.parse(raw);
+    return {
+      enabled: parsed.enabled !== false,
+      volume: clamp01(parsed.volume, 0.75),
+    };
+  } catch {
+    return { enabled: true, volume: 0.75 };
+  }
+}
+
+let kitchenSound = loadKitchenSoundSettings();
+
+function saveKitchenSoundSettings() {
+  localStorage.setItem(KITCHEN_SOUND_KEY, JSON.stringify(kitchenSound));
+}
+
+function isKitchenViewActive() {
+  const view = document.getElementById("view-kitchen");
+  return Boolean(view && view.classList.contains("is-active"));
+}
+
+function getKitchenAudioContext() {
+  if (!kitchenAudioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    kitchenAudioCtx = new Ctx();
+  }
+  return kitchenAudioCtx;
+}
+
+async function unlockKitchenAudio() {
+  const ctx = getKitchenAudioContext();
+  if (!ctx) return false;
+  if (ctx.state === "suspended") {
+    try {
+      await ctx.resume();
+    } catch {
+      return false;
+    }
+  }
+  return ctx.state === "running";
+}
+
+function playKitchenChime() {
+  if (!kitchenSound.enabled) return false;
+  const ctx = getKitchenAudioContext();
+  if (!ctx || ctx.state !== "running") return false;
+  const peak = kitchenSound.volume * 0.38;
+  const start = ctx.currentTime;
+  [784, 1046, 1318].forEach((freq, index) => {
+    const t = start + index * 0.14;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0001), t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.3);
+  });
+  return true;
+}
+
+function resetKitchenOrderWatchIfDayChanged() {
+  const key = todayKey();
+  if (key === kitchenSeenDate) return;
+  kitchenSeenDate = key;
+  kitchenSeenOrderIds = new Set();
+  kitchenSoundSeeded = false;
+}
+
+function collectNewKitchenOrderIds() {
+  resetKitchenOrderWatchIfDayChanged();
+  const currentIds = todayOrders().map((order) => order.id);
+  if (!kitchenSoundSeeded) {
+    kitchenSeenOrderIds = new Set(currentIds);
+    kitchenSoundSeeded = true;
+    return [];
+  }
+  const fresh = currentIds.filter((id) => !kitchenSeenOrderIds.has(id));
+  fresh.forEach((id) => kitchenSeenOrderIds.add(id));
+  return fresh;
+}
+
+function processKitchenOrderAlerts() {
+  if (!isKitchenViewActive()) return;
+  const freshIds = collectNewKitchenOrderIds();
+  if (!freshIds.length) return;
+  const played = playKitchenChime();
+  const orders = todayOrders().filter((order) => freshIds.includes(order.id));
+  const numbers = orders.map((order) => order.number).sort((a, b) => a - b);
+  const numberLabel = numbers.length === 1
+    ? `受注番号 ${numbers[0]}`
+    : `受注番号 ${numbers.join("・")}`;
+  const soundHint = played ? "" : kitchenSound.enabled
+    ? "（音が鳴らないときは「試聴」を一度押してください）"
+    : "";
+  showKitchenNotice(`新しい注文です（${numberLabel}）${soundHint}`);
+}
+
+function syncKitchenSoundUi() {
+  const enabled = document.getElementById("kitchenSoundEnabled");
+  const volume = document.getElementById("kitchenSoundVolume");
+  const volumeLabel = document.getElementById("kitchenSoundVolumeLabel");
+  if (enabled) enabled.checked = kitchenSound.enabled;
+  if (volume) volume.value = String(Math.round(kitchenSound.volume * 100));
+  if (volumeLabel) volumeLabel.textContent = `${Math.round(kitchenSound.volume * 100)}%`;
+}
 
 function normalizeMenu(menu) {
   if (menu.largeKind === "rice" || menu.largeKind === "noodle" || menu.largeKind === "none") {
@@ -159,6 +286,7 @@ function switchView(name) {
   document.title = viewTitle(name);
   if (name === "kitchen") {
     reloadStateFromStorage();
+    syncKitchenSoundUi();
     renderKitchen();
     startKitchenPolling();
   } else {
@@ -465,6 +593,7 @@ function renderKitchen() {
 
   updateKitchenBadge();
   updateKitchenUndoButton();
+  processKitchenOrderAlerts();
 }
 
 function setKitchenUndo(action) {
@@ -873,6 +1002,41 @@ document.getElementById("kitchenRefreshBtn").addEventListener("click", () => {
   reloadStateFromStorage();
   renderKitchen();
 });
+
+const kitchenSoundEnabledEl = document.getElementById("kitchenSoundEnabled");
+if (kitchenSoundEnabledEl) {
+  kitchenSoundEnabledEl.addEventListener("change", async () => {
+    kitchenSound.enabled = kitchenSoundEnabledEl.checked;
+    saveKitchenSoundSettings();
+    if (kitchenSound.enabled) {
+      const ok = await unlockKitchenAudio();
+      if (ok) playKitchenChime();
+      else showKitchenNotice("音を有効にしました。「試聴」を一度押すと鳴りやすくなります");
+    }
+  });
+}
+
+const kitchenSoundVolumeEl = document.getElementById("kitchenSoundVolume");
+if (kitchenSoundVolumeEl) {
+  kitchenSoundVolumeEl.addEventListener("input", () => {
+    kitchenSound.volume = clamp01(Number(kitchenSoundVolumeEl.value) / 100, 0.75);
+    saveKitchenSoundSettings();
+    syncKitchenSoundUi();
+  });
+}
+
+const kitchenSoundTestBtn = document.getElementById("kitchenSoundTestBtn");
+if (kitchenSoundTestBtn) {
+  kitchenSoundTestBtn.addEventListener("click", async () => {
+    const ok = await unlockKitchenAudio();
+    if (!ok) {
+      showKitchenNotice("音の再生を有効にできませんでした。ブラウザの設定を確認してください");
+      return;
+    }
+    const played = playKitchenChime();
+    showKitchenNotice(played ? "試聴しました" : "音がオフになっています");
+  });
+}
 
 window.addEventListener("storage", (event) => {
   if (event.key !== STORAGE_KEY) return;
