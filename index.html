@@ -2,123 +2,108 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="おかいけい" />
+  <meta name="theme-color" content="#1b2454" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <title>おかいけい アイコンをダウンロード</title>
-  <style>
-    :root {
-      --bg: #1b2454;
-      --card: #243066;
-      --text: #f7f1e6;
-      --muted: #c9c3b4;
-      --accent: #e86a5b;
-      --gold: #e8b15a;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
-      background: radial-gradient(circle at top, #2a3878, var(--bg) 55%);
-      color: var(--text);
-      padding: 28px 18px 48px;
-    }
-    main {
-      max-width: 440px;
-      margin: 0 auto;
-    }
-    h1 {
-      font-size: 1.45rem;
-      margin: 18px 0 8px;
-      text-align: center;
-    }
-    p.lead {
-      color: var(--muted);
-      text-align: center;
-      line-height: 1.7;
-      margin: 0 0 22px;
-    }
-    .icon-wrap {
-      display: flex;
-      justify-content: center;
-    }
-    img.preview {
-      width: 168px;
-      height: 168px;
-      border-radius: 38px;
-      box-shadow: 0 16px 40px rgba(0,0,0,.35);
-    }
-    .card {
-      background: var(--card);
-      border-radius: 18px;
-      padding: 16px;
-      margin-top: 16px;
-    }
-    h2 {
-      font-size: 1rem;
-      margin: 0 0 10px;
-    }
-    a.btn {
-      display: block;
-      text-align: center;
-      text-decoration: none;
-      color: #1b2454;
-      background: var(--gold);
-      font-weight: 700;
-      border-radius: 12px;
-      padding: 14px 12px;
-      margin: 8px 0;
-    }
-    a.btn.secondary {
-      background: #f7f1e6;
-    }
-    a.btn.accent {
-      background: var(--accent);
-      color: white;
-    }
-    ol {
-      margin: 8px 0 0;
-      padding-left: 1.2rem;
-      color: var(--muted);
-      line-height: 1.7;
-    }
-  </style>
+  <link rel="stylesheet" href="app.css" />
+  <title>おかいけい 受付</title>
 </head>
 <body>
-  <main>
-    <div class="icon-wrap">
-      <img class="preview" src="icons/okaikei-icon-1024.png" alt="おかいけいのアプリアイコン" />
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/okaikei-iphone-180.png" alt="" width="36" height="36" />
+      <div>
+        <strong>おかいけい</strong>
+        <span id="todayLabel"></span>
+      </div>
     </div>
-    <h1>おかいけい アイコン</h1>
-    <p class="lead">PNG形式です。下のボタンから保存できます。</p>
+    <nav class="tabs" aria-label="画面切り替え">
+      <button type="button" class="tab is-active" data-view="order">受付</button>
+      <button type="button" class="tab" data-view="sales">売上</button>
+      <button type="button" class="tab" data-view="menu">メニュー</button>
+    </nav>
+  </header>
 
-    <section class="card">
-      <h2>iPhone</h2>
-      <a class="btn" href="icons/okaikei-iphone-180.png" download="okaikei-iphone-180.png">iPhone用 180×180 を保存</a>
-      <a class="btn secondary" href="icons/okaikei-icon-1024.png" download="okaikei-icon-1024.png">高画質 1024×1024 を保存</a>
-      <ol>
-        <li>ボタンを押して画像を開く</li>
-        <li>共有ボタンから「画像を保存」</li>
-      </ol>
+  <main>
+    <section id="view-order" class="view is-active">
+      <div class="order-layout">
+        <div class="menu-pane">
+          <div class="pane-head">
+            <h1>メニューをタップ</h1>
+            <p>選んだ品が注文に入ります</p>
+          </div>
+          <div id="menuGrid" class="menu-grid"></div>
+        </div>
+
+        <aside class="ticket-pane">
+          <div class="ticket-head">
+            <h2>今回の注文</h2>
+            <button type="button" id="clearCartBtn" class="text-btn">全部消す</button>
+          </div>
+          <ul id="cartList" class="cart-list"></ul>
+          <p id="cartEmpty" class="empty">まだ品が選ばれていません</p>
+          <div class="ticket-foot">
+            <div class="total-row">
+              <span>合計</span>
+              <strong id="cartTotal">¥0</strong>
+            </div>
+            <button type="button" id="submitOrderBtn" class="primary-btn" disabled>受注して番号を出す</button>
+          </div>
+        </aside>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>Android</h2>
-      <a class="btn accent" href="icons/okaikei-android-192.png" download="okaikei-android-192.png">Android用 192×192 を保存</a>
-      <a class="btn secondary" href="icons/okaikei-android-512.png" download="okaikei-android-512.png">高画質 512×512 を保存</a>
-      <ol>
-        <li>ボタンを押してダウンロード</li>
-        <li>ギャラリーまたはダウンロードフォルダで確認</li>
-      </ol>
+    <section id="view-sales" class="view">
+      <div class="pane-head">
+        <h1>売上</h1>
+        <p>その日の合計と、品目ごとの売れ行きを確認できます</p>
+      </div>
+      <div class="sales-actions">
+        <button type="button" id="todayTotalBtn" class="primary-btn">今日の累計売上</button>
+        <button type="button" id="itemSalesBtn" class="secondary-btn">今日の品目別売上</button>
+        <button type="button" id="monthSalesBtn" class="secondary-btn">今月の売上</button>
+      </div>
+      <div id="salesResult" class="sales-result"></div>
+      <h2 class="subhead">日々の売上</h2>
+      <div id="dailySalesList" class="daily-list"></div>
     </section>
 
-    <section class="card">
-      <h2>まとめて保存</h2>
-      <a class="btn secondary" href="icons/okaikei-icons.zip" download="okaikei-icons.zip">全サイズのZIPを保存</a>
+    <section id="view-menu" class="view">
+      <div class="pane-head">
+        <h1>メニュー登録</h1>
+        <p>品名・価格・在庫を自由に変えられます</p>
+      </div>
+      <form id="menuForm" class="menu-form">
+        <input type="hidden" id="editId" />
+        <label>品名<input id="itemName" required maxlength="30" placeholder="例: からあげ定食" /></label>
+        <label>価格<input id="itemPrice" type="number" min="0" step="10" required placeholder="850" /></label>
+        <label>在庫数<input id="itemStock" type="number" min="0" step="1" required placeholder="10" /></label>
+        <label>残り僅かになる数<input id="itemLow" type="number" min="0" step="1" value="5" /></label>
+        <label class="check"><input id="itemLarge" type="checkbox" checked />ごはん大盛りを付けられる</label>
+        <div class="form-actions">
+          <button type="submit" class="primary-btn" id="saveMenuBtn">メニューを追加</button>
+          <button type="button" class="secondary-btn" id="cancelEditBtn" hidden>編集をやめる</button>
+        </div>
+      </form>
+      <label class="setting-row">ごはん大盛りの追加料金
+        <input id="largePriceInput" type="number" min="0" step="10" />
+      </label>
+      <div id="manageList" class="manage-list"></div>
     </section>
   </main>
+
+  <div id="orderModal" class="modal" hidden>
+    <div class="modal-card">
+      <p>受注番号</p>
+      <strong id="issuedNumber">1</strong>
+      <p id="issuedTotal"></p>
+      <button type="button" id="closeModalBtn" class="primary-btn">次のお客へ</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
 </body>
 </html>

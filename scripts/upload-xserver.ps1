@@ -17,22 +17,17 @@ icacls $key /grant:r "${env:USERNAME}:(R)" | Out-Null
 try {
   $sshBase = @('-i', $key, '-p', '10022', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new')
   Write-Host "Creating remote folder ..."
-  & ssh @sshBase $Remote "mkdir -p $RemoteDir/icons/ios $RemoteDir/icons/android && chmod 755 $RemoteDir $RemoteDir/icons $RemoteDir/icons/ios $RemoteDir/icons/android"
+  & ssh @sshBase $Remote "mkdir -p $RemoteDir/icons && chmod 755 $RemoteDir $RemoteDir/icons"
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   Write-Host "Uploading public files ..."
-  & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new (Join-Path $Root 'index.html') "${Remote}:${RemoteDir}/index.html"
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  $rootFiles = @('index.html', 'app.css', 'app.js')
+  foreach ($name in $rootFiles) {
+    & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new (Join-Path $Root $name) "${Remote}:${RemoteDir}/$name"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  }
 
-  $iconFiles = @(
-    'download.html',
-    'index.html',
-    'okaikei-icon-1024.png',
-    'okaikei-iphone-180.png',
-    'okaikei-android-192.png',
-    'okaikei-android-512.png',
-    'okaikei-icons.zip'
-  )
+  $iconFiles = @('okaikei-iphone-180.png', 'okaikei-android-192.png')
   foreach ($name in $iconFiles) {
     $local = Join-Path $Root "icons\$name"
     if (Test-Path $local) {
@@ -40,11 +35,6 @@ try {
       if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
   }
-
-  & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new -r (Join-Path $Root 'icons\ios\*') "${Remote}:${RemoteDir}/icons/ios/"
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-  & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new -r (Join-Path $Root 'icons\android\*') "${Remote}:${RemoteDir}/icons/android/"
-  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   & ssh @sshBase $Remote "find $RemoteDir -type d -exec chmod 755 {} \; ; find $RemoteDir -type f -exec chmod 644 {} \;"
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

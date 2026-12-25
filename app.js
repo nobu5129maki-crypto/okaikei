@@ -1,0 +1,419 @@
+const STORAGE_KEY = "okaikei-v1";
+
+const defaultState = () => ({
+  largePrice: 100,
+  menus: [
+    { id: "m1", name: "からあげ定食", price: 850, stock: 12, lowAt: 5, allowLarge: true },
+    { id: "m2", name: "しょうが焼き定食", price: 900, stock: 8, lowAt: 5, allowLarge: true },
+    { id: "m3", name: "さば塩焼き定食", price: 880, stock: 4, lowAt: 5, allowLarge: true },
+    { id: "m4", name: "カレーライス", price: 750, stock: 10, lowAt: 5, allowLarge: true },
+    { id: "m5", name: "かけうどん", price: 550, stock: 15, lowAt: 5, allowLarge: false },
+    { id: "m6", name: "おにぎり", price: 180, stock: 2, lowAt: 5, allowLarge: false },
+    { id: "m7", name: "コーラ", price: 200, stock: 20, lowAt: 5, allowLarge: false },
+    { id: "m8", name: "お茶", price: 150, stock: 30, lowAt: 5, allowLarge: false },
+  ],
+  orders: [],
+  cart: [],
+});
+
+const yen = (n) => `¥${Number(n).toLocaleString("ja-JP")}`;
+const todayKey = (d = new Date()) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+const monthKey = (d = new Date()) => todayKey(d).slice(0, 7);
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return {
+      ...defaultState(),
+      ...parsed,
+      cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+      menus: Array.isArray(parsed.menus) ? parsed.menus : defaultState().menus,
+      orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+    };
+  } catch {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function menuById(id) {
+  return state.menus.find((item) => item.id === id);
+}
+
+function cartCount(menuId) {
+  return state.cart
+    .filter((line) => line.menuId === menuId)
+    .reduce((sum, line) => sum + line.qty, 0);
+}
+
+function lineUnit(line) {
+  const menu = menuById(line.menuId);
+  if (!menu) return 0;
+  return menu.price + (line.large ? state.largePrice : 0);
+}
+
+function cartTotal() {
+  return state.cart.reduce((sum, line) => sum + lineUnit(line) * line.qty, 0);
+}
+
+function todayOrders() {
+  const key = todayKey();
+  return state.orders.filter((order) => order.date === key && !order.cancelled);
+}
+
+function nextOrderNumber() {
+  const nums = todayOrders().map((order) => order.number);
+  return nums.length ? Math.max(...nums) + 1 : 1;
+}
+
+function stockClass(menu) {
+  if (menu.stock <= 0) return "is-out";
+  if (menu.stock <= Math.min(2, menu.lowAt)) return "is-critical";
+  if (menu.stock <= menu.lowAt) return "is-low";
+  return "";
+}
+
+function switchView(name) {
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.classList.toggle("is-active", tab.dataset.view === name);
+  });
+  document.querySelectorAll(".view").forEach((view) => {
+    view.classList.toggle("is-active", view.id === `view-${name}`);
+  });
+}
+
+function renderToday() {
+  const now = new Date();
+  document.getElementById("todayLabel").textContent =
+    `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日`;
+}
+
+function renderMenuGrid() {
+  const grid = document.getElementById("menuGrid");
+  grid.innerHTML = state.menus.map((menu) => {
+    const remain = Math.max(0, menu.stock - cartCount(menu.id));
+    const disabled = remain <= 0;
+    return `
+      <button type="button" class="menu-card ${stockClass({ ...menu, stock: remain })}" data-add="${menu.id}" ${disabled ? "disabled" : ""}>
+        <span class="name">${escapeHtml(menu.name)}</span>
+        <span class="price">${yen(menu.price)}</span>
+        <span class="stock">${remain <= 0 ? "売り切れ" : `残り${remain}個`}</span>
+      </button>
+    `;
+  }).join("");
+}
+
+function renderCart() {
+  const list = document.getElementById("cartList");
+  const empty = document.getElementById("cartEmpty");
+  const submit = document.getElementById("submitOrderBtn");
+  empty.hidden = state.cart.length > 0;
+  submit.disabled = state.cart.length === 0;
+  document.getElementById("cartTotal").textContent = yen(cartTotal());
+
+  list.innerHTML = state.cart.map((line, index) => {
+    const menu = menuById(line.menuId);
+    if (!menu) return "";
+    return `
+      <li class="cart-item">
+        <strong>${escapeHtml(menu.name)}${line.large ? "（大盛り）" : ""}</strong>
+        <div class="qty-row">
+          <button type="button" data-qty="${index}" data-delta="-1">−</button>
+          <span>${line.qty}</span>
+          <button type="button" data-qty="${index}" data-delta="1">＋</button>
+          <span>${yen(lineUnit(line) * line.qty)}</span>
+        </div>
+        ${menu.allowLarge ? `
+          <label class="large-row">
+            <input type="checkbox" data-large="${index}" ${line.large ? "checked" : ""} />
+            ごはん大盛り（+${yen(state.largePrice)}）
+          </label>
+        ` : ""}
+      </li>
+    `;
+  }).join("");
+}
+
+function renderManage() {
+  document.getElementById("largePriceInput").value = state.largePrice;
+  document.getElementById("manageList").innerHTML = state.menus.map((menu) => `
+    <div class="manage-row">
+      <div>
+        <strong>${escapeHtml(menu.name)}</strong>
+        <div class="manage-meta">${yen(menu.price)} ／ 在庫${menu.stock}個 ／ ${menu.allowLarge ? "大盛り可" : "大盛りなし"}</div>
+      </div>
+      <div class="manage-actions">
+        <button type="button" class="secondary-btn" data-edit="${menu.id}">編集</button>
+        <button type="button" class="danger-btn" data-delete="${menu.id}">削除</button>
+      </div>
+    </div>
+  `).join("") || `<p class="empty">メニューがありません</p>`;
+}
+
+function salesByDay() {
+  const map = {};
+  state.orders.filter((order) => !order.cancelled).forEach((order) => {
+    map[order.date] = (map[order.date] || 0) + order.total;
+  });
+  return Object.entries(map).sort((a, b) => b[0].localeCompare(a[0]));
+}
+
+function renderDailySales() {
+  const rows = salesByDay();
+  document.getElementById("dailySalesList").innerHTML = rows.length
+    ? rows.map(([date, total]) => `
+        <div class="daily-row"><span>${date}</span><strong>${yen(total)}</strong></div>
+      `).join("")
+    : `<p class="empty">まだ売上はありません</p>`;
+}
+
+function renderAll() {
+  renderToday();
+  renderMenuGrid();
+  renderCart();
+  renderManage();
+  renderDailySales();
+}
+
+function addToCart(menuId) {
+  const menu = menuById(menuId);
+  if (!menu) return;
+  if (menu.stock - cartCount(menuId) <= 0) return;
+  const existing = state.cart.find((line) => line.menuId === menuId && !line.large);
+  if (existing) existing.qty += 1;
+  else state.cart.push({ menuId, qty: 1, large: false });
+  saveState();
+  renderMenuGrid();
+  renderCart();
+}
+
+function changeQty(index, delta) {
+  const line = state.cart[index];
+  if (!line) return;
+  const menu = menuById(line.menuId);
+  if (delta > 0 && menu && menu.stock - cartCount(line.menuId) <= 0) return;
+  line.qty += delta;
+  if (line.qty <= 0) state.cart.splice(index, 1);
+  saveState();
+  renderMenuGrid();
+  renderCart();
+}
+
+function toggleLarge(index, checked) {
+  const line = state.cart[index];
+  if (!line) return;
+  const same = state.cart.find((other, i) => i !== index && other.menuId === line.menuId && other.large === checked);
+  if (same) {
+    same.qty += line.qty;
+    state.cart.splice(index, 1);
+  } else {
+    line.large = checked;
+  }
+  saveState();
+  renderCart();
+}
+
+function submitOrder() {
+  if (!state.cart.length) return;
+  for (const line of state.cart) {
+    const menu = menuById(line.menuId);
+    if (!menu || menu.stock < line.qty) {
+      alert("在庫が足りない品があります");
+      return;
+    }
+  }
+
+  const items = state.cart.map((line) => {
+    const menu = menuById(line.menuId);
+    menu.stock -= line.qty;
+    return {
+      menuId: menu.id,
+      name: menu.name,
+      qty: line.qty,
+      large: line.large,
+      unitPrice: lineUnit(line),
+      lineTotal: lineUnit(line) * line.qty,
+    };
+  });
+
+  const order = {
+    id: `o${Date.now()}`,
+    number: nextOrderNumber(),
+    date: todayKey(),
+    createdAt: new Date().toISOString(),
+    items,
+    total: items.reduce((sum, item) => sum + item.lineTotal, 0),
+    cancelled: false,
+  };
+  state.orders.push(order);
+  state.cart = [];
+  saveState();
+  renderAll();
+  document.getElementById("issuedNumber").textContent = String(order.number);
+  document.getElementById("issuedTotal").textContent = `合計 ${yen(order.total)} をお客さまへお伝えください`;
+  document.getElementById("orderModal").hidden = false;
+}
+
+function showTodayTotal() {
+  const total = todayOrders().reduce((sum, order) => sum + order.total, 0);
+  document.getElementById("salesResult").innerHTML = `
+    <p>今日の累計売上</p>
+    <div class="big-number">${yen(total)}</div>
+    <p>${todayOrders().length}件の受注</p>
+  `;
+}
+
+function showItemSales() {
+  const map = {};
+  todayOrders().forEach((order) => {
+    order.items.forEach((item) => {
+      const key = item.large ? `${item.name}（大盛り）` : item.name;
+      if (!map[key]) map[key] = { qty: 0, total: 0 };
+      map[key].qty += item.qty;
+      map[key].total += item.lineTotal;
+    });
+  });
+  const rows = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
+  const max = rows.reduce((m, row) => Math.max(m, row[1].total), 0) || 1;
+  document.getElementById("salesResult").innerHTML = rows.length ? `
+    <p>今日の品目別売上</p>
+    ${rows.map(([name, info]) => `
+      <div class="bar-row">
+        <span>${escapeHtml(name)}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(info.total / max * 100)}%"></div></div>
+        <strong>${yen(info.total)}</strong>
+      </div>
+      <div class="manage-meta">${info.qty}個</div>
+    `).join("")}
+  ` : `<p class="empty">今日の品目別売上はまだありません</p>`;
+}
+
+function showMonthSales() {
+  const key = monthKey();
+  const orders = state.orders.filter((order) => order.date.startsWith(key) && !order.cancelled);
+  const total = orders.reduce((sum, order) => sum + order.total, 0);
+  document.getElementById("salesResult").innerHTML = `
+    <p>今月の売上</p>
+    <div class="big-number">${yen(total)}</div>
+    <p>${orders.length}件の受注</p>
+  `;
+}
+
+function resetForm() {
+  document.getElementById("menuForm").reset();
+  document.getElementById("editId").value = "";
+  document.getElementById("itemLow").value = 5;
+  document.getElementById("itemLarge").checked = true;
+  document.getElementById("saveMenuBtn").textContent = "メニューを追加";
+  document.getElementById("cancelEditBtn").hidden = true;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => switchView(tab.dataset.view));
+});
+
+document.getElementById("menuGrid").addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-add]");
+  if (btn) addToCart(btn.dataset.add);
+});
+
+document.getElementById("cartList").addEventListener("click", (event) => {
+  const qtyBtn = event.target.closest("[data-qty]");
+  if (qtyBtn) changeQty(Number(qtyBtn.dataset.qty), Number(qtyBtn.dataset.delta));
+});
+
+document.getElementById("cartList").addEventListener("change", (event) => {
+  const box = event.target.closest("[data-large]");
+  if (box) toggleLarge(Number(box.dataset.large), box.checked);
+});
+
+document.getElementById("clearCartBtn").addEventListener("click", () => {
+  state.cart = [];
+  saveState();
+  renderMenuGrid();
+  renderCart();
+});
+
+document.getElementById("submitOrderBtn").addEventListener("click", submitOrder);
+document.getElementById("closeModalBtn").addEventListener("click", () => {
+  document.getElementById("orderModal").hidden = true;
+});
+document.getElementById("todayTotalBtn").addEventListener("click", showTodayTotal);
+document.getElementById("itemSalesBtn").addEventListener("click", showItemSales);
+document.getElementById("monthSalesBtn").addEventListener("click", showMonthSales);
+
+document.getElementById("menuForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const id = document.getElementById("editId").value;
+  const payload = {
+    name: document.getElementById("itemName").value.trim(),
+    price: Number(document.getElementById("itemPrice").value),
+    stock: Number(document.getElementById("itemStock").value),
+    lowAt: Number(document.getElementById("itemLow").value),
+    allowLarge: document.getElementById("itemLarge").checked,
+  };
+  if (!payload.name) return;
+  if (id) {
+    const menu = menuById(id);
+    Object.assign(menu, payload);
+  } else {
+    state.menus.push({ id: `m${Date.now()}`, ...payload });
+  }
+  saveState();
+  resetForm();
+  renderAll();
+});
+
+document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
+
+document.getElementById("manageList").addEventListener("click", (event) => {
+  const editBtn = event.target.closest("[data-edit]");
+  const deleteBtn = event.target.closest("[data-delete]");
+  if (editBtn) {
+    const menu = menuById(editBtn.dataset.edit);
+    document.getElementById("editId").value = menu.id;
+    document.getElementById("itemName").value = menu.name;
+    document.getElementById("itemPrice").value = menu.price;
+    document.getElementById("itemStock").value = menu.stock;
+    document.getElementById("itemLow").value = menu.lowAt;
+    document.getElementById("itemLarge").checked = menu.allowLarge;
+    document.getElementById("saveMenuBtn").textContent = "変更を保存";
+    document.getElementById("cancelEditBtn").hidden = false;
+    switchView("menu");
+  }
+  if (deleteBtn && confirm("このメニューを削除しますか？")) {
+    state.menus = state.menus.filter((menu) => menu.id !== deleteBtn.dataset.delete);
+    state.cart = state.cart.filter((line) => line.menuId !== deleteBtn.dataset.delete);
+    saveState();
+    renderAll();
+  }
+});
+
+document.getElementById("largePriceInput").addEventListener("change", (event) => {
+  state.largePrice = Math.max(0, Number(event.target.value) || 0);
+  saveState();
+  renderCart();
+  renderManage();
+});
+
+renderAll();
