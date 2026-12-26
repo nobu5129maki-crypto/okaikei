@@ -129,6 +129,19 @@ body {
   color: var(--danger);
   font-size: 0.82rem;
 }
+.today-menu-flash {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  color: var(--ok);
+  font-size: 0.92rem;
+}
+.today-menu-banner.is-just-published {
+  animation: daily-board-pulse 0.9s ease-in-out 2;
+}
+.daily-board-panel.is-just-added {
+  animation: daily-board-pulse 0.9s ease-in-out 2;
+}
 .daily-board-panel {
   background: var(--card);
   border: 1px solid var(--line);

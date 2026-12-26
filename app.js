@@ -43,6 +43,8 @@ const defaultState = () => {
 };
 
 let dayChangeNotice = null;
+let orderTabNotice = null;
+let orderTabNoticeTimer = null;
 let dailyBoardNoticeTimer = null;
 
 const yen = (n) => `¥${Number(n).toLocaleString("ja-JP")}`;
@@ -491,11 +493,48 @@ function isTodayMenuPublished() {
 }
 
 function publishTodayMenu() {
+  const visibleCount = visibleDailyItems().length;
+  if (visibleCount === 0) {
+    alert("表示する品がありません。今日の献立を設定してから公開してください。");
+    return;
+  }
   const board = todayBoard();
   board.publishedAt = new Date().toISOString();
   saveState();
-  renderTodayMenuBanner();
   renderManage();
+  goToOrderTab(`今日のメニューを公開しました。受付に ${visibleCount}品 表示されています`);
+}
+
+function setOrderTabNotice(message) {
+  orderTabNotice = message;
+  if (orderTabNoticeTimer) window.clearTimeout(orderTabNoticeTimer);
+  orderTabNoticeTimer = window.setTimeout(() => {
+    orderTabNotice = null;
+    orderTabNoticeTimer = null;
+    renderTodayMenuBanner();
+  }, 5000);
+}
+
+function goToOrderTab(message) {
+  if (message) setOrderTabNotice(message);
+  switchView("order");
+  renderTodayMenuBanner();
+  renderMenuGrid();
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      const banner = document.getElementById("todayMenuBanner");
+      const grid = document.getElementById("menuGrid");
+      if (banner) {
+        banner.classList.remove("is-just-published");
+        void banner.offsetWidth;
+        banner.classList.add("is-just-published");
+        banner.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.setTimeout(() => banner.classList.remove("is-just-published"), 2800);
+      } else if (grid) {
+        grid.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+  });
 }
 
 function copyYesterdayMenuToToday() {
@@ -512,6 +551,7 @@ function copyYesterdayMenuToToday() {
   renderDailyBoard();
   renderMenuGrid();
   renderTodayMenuBanner();
+  focusDailyBoardPanel("昨日の献立をコピーしました。内容を確認し、問題なければ「公開」を押してください");
 }
 
 function loadAllMastersIntoToday() {
@@ -536,6 +576,8 @@ function loadAllMastersIntoToday() {
   renderDailyBoard();
   renderMenuGrid();
   renderTodayMenuBanner();
+  const count = visibleDailyItems().length;
+  focusDailyBoardPanel(`マスタの品目を今日の献立に載せました（${count}品）。確認して「公開」を押してください`);
 }
 
 function addMasterToTodayBoard(master, stock) {
@@ -570,6 +612,28 @@ function showDailyBoardNotice(message) {
   }, 4500);
 }
 
+function pulseDailyBoardPanel() {
+  const panel = document.querySelector(".daily-board-panel");
+  if (!panel) return;
+  panel.classList.remove("is-just-added");
+  void panel.offsetWidth;
+  panel.classList.add("is-just-added");
+  window.setTimeout(() => panel.classList.remove("is-just-added"), 2600);
+}
+
+function focusDailyBoardPanel(message) {
+  switchView("menu");
+  renderDailyBoard();
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      const panel = document.querySelector(".daily-board-panel");
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      pulseDailyBoardPanel();
+      if (message) showDailyBoardNotice(message);
+    });
+  });
+}
+
 function focusDailyBoardItem(menuId, message) {
   switchView("menu");
   renderDailyBoard();
@@ -584,6 +648,8 @@ function focusDailyBoardItem(menuId, message) {
         void row.offsetWidth;
         row.classList.add("is-just-added");
         window.setTimeout(() => row.classList.remove("is-just-added"), 2600);
+      } else {
+        pulseDailyBoardPanel();
       }
       if (message) showDailyBoardNotice(message);
     });
@@ -629,7 +695,11 @@ function renderTodayMenuBanner() {
     ? "公開済み"
     : "未公開（受付では出ますが、メニュー画面で「公開」を推奨）";
   const extra = dayChangeNotice ? `<span class="today-menu-extra">${escapeHtml(dayChangeNotice)}</span>` : "";
+  const orderFlash = orderTabNotice
+    ? `<span class="today-menu-flash">${escapeHtml(orderTabNotice)}</span>`
+    : "";
   el.innerHTML = `
+    ${orderFlash}
     <span><strong>${formatBoardDateLabel(board.date)}のメニュー</strong> ／ ${visibleCount}品 ／ ${pubText}</span>
     ${extra}
     <button type="button" class="secondary-btn today-menu-banner-btn" data-goto-menu>献立を編集</button>
@@ -1860,6 +1930,7 @@ document.querySelector(".quick-cash").addEventListener("click", (event) => {
 document.getElementById("confirmPayBtn").addEventListener("click", submitOrder);
 document.getElementById("closeModalBtn").addEventListener("click", () => {
   document.getElementById("orderModal").hidden = true;
+  goToOrderTab("会計が完了しました。次のお客様はメニューから選べます");
 });
 document.querySelectorAll(".sales-period").forEach((btn) => {
   btn.addEventListener("click", () => {
