@@ -1741,27 +1741,37 @@ function showTodayTotal() {
   afterSalesDetailShown("today");
 }
 
-function renderRankedSalesList({ title, rows, emptyMessage }) {
+function formatSalesSharePercent(amount, total) {
+  if (total <= 0 || amount <= 0) return "0%";
+  const pct = (amount / total) * 100;
+  if (pct > 0 && pct < 0.1) return "0.1%未満";
+  if (pct < 10) return `${pct.toFixed(1)}%`;
+  return `${Math.round(pct)}%`;
+}
+
+function renderRankedSalesList({ title, rows, emptyMessage, countUnit = "種類" }) {
   if (!rows.length) return `<p class="empty">${emptyMessage}</p>`;
   const grandTotal = rows.reduce((sum, row) => sum + row.amount, 0);
-  const topAmount = rows[0].amount || 1;
   return `
     <div class="sales-detail">
       <h3 class="sales-detail-title">${escapeHtml(title)}</h3>
-      <p class="sales-detail-lead">今日の合計 <strong>${yen(grandTotal)}</strong>・${rows.length}種類</p>
+      <p class="sales-detail-lead">今日の合計 <strong>${yen(grandTotal)}</strong>・${rows.length}${countUnit}</p>
       <ol class="sales-rank-list">
         ${rows.map((row, index) => `
-          <li class="sales-rank-item" style="--share:${Math.round((row.amount / topAmount) * 100)}">
+          <li class="sales-rank-item">
             <span class="sales-rank-num">${index + 1}</span>
             <div class="sales-rank-body">
               <span class="sales-rank-name">${escapeHtml(row.label)}</span>
               <span class="sales-rank-sub">${escapeHtml(row.sub)}</span>
             </div>
-            <strong class="sales-rank-amount">${yen(row.amount)}</strong>
+            <div class="sales-rank-figures">
+              <strong class="sales-rank-amount">${yen(row.amount)}</strong>
+              <span class="sales-rank-pct">合計の ${formatSalesSharePercent(row.amount, grandTotal)}</span>
+            </div>
           </li>
         `).join("")}
       </ol>
-      <p class="sales-rank-note">売上の多い順です。薄い色は1位との比較の目安です。</p>
+      <p class="sales-rank-note">売上の多い順です。％は今日の合計に占める割合です。</p>
     </div>
   `;
 }
@@ -1810,6 +1820,7 @@ function showPaySales() {
     title: "今日の支払い方法別",
     rows,
     emptyMessage: "今日の支払いはまだありません",
+    countUnit: "区分",
   });
   afterSalesDetailShown("pay");
 }
