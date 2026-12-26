@@ -66,6 +66,8 @@ let kitchenUndo = null;
 let kitchenNoticeTimer = null;
 let salesPeriod = "day";
 let menuSearchQuery = "";
+let masterSearchQuery = "";
+let masterListNoticeTimer = null;
 let kitchenSoundSeeded = false;
 let kitchenSeenOrderIds = new Set();
 let kitchenSeenDate = todayKey();
@@ -570,49 +572,6 @@ function goToOrderTab(message) {
   });
 }
 
-function copyYesterdayMenuToToday() {
-  const yKey = yesterdayKey();
-  const source = state.dailyMenus[yKey];
-  const board = todayBoard();
-  if (!source?.items?.length) {
-    alert("昨日の献立が見つかりません。マスタから追加してください。");
-    return;
-  }
-  board.items = cloneBoardItems(source.items);
-  board.publishedAt = null;
-  saveState();
-  renderDailyBoard();
-  renderMenuGrid();
-  renderTodayMenuBanner();
-  focusDailyBoardPanel("昨日の献立をコピーしました。内容を確認し、問題なければ「公開」を押してください");
-}
-
-function loadAllMastersIntoToday() {
-  const board = todayBoard();
-  const existing = new Map(board.items.map((item) => [item.menuId, item]));
-  board.items = state.menuMaster.map((master, index) => {
-    const prev = existing.get(master.id);
-    if (prev) return normalizeDailyItem({ ...prev, sortOrder: index }, master);
-    return normalizeDailyItem({
-      menuId: master.id,
-      name: master.name,
-      price: master.price,
-      stock: master.defaultStock ?? 10,
-      lowAt: master.lowAt,
-      largeKind: largeKindOf(master),
-      sortOrder: index,
-      visible: true,
-    }, master);
-  });
-  board.publishedAt = null;
-  saveState();
-  renderDailyBoard();
-  renderMenuGrid();
-  renderTodayMenuBanner();
-  const count = visibleDailyItems().length;
-  focusDailyBoardPanel(`マスタの品目を今日の献立に載せました（${count}品）。確認して「公開」を押してください`);
-}
-
 function addMasterToTodayBoard(master, stock) {
   const board = todayBoard();
   const existing = dailyItemByMenuId(master.id);
@@ -792,7 +751,7 @@ function renderDailyBoard() {
         <button type="button" class="danger-btn" data-daily-remove="${item.menuId}">今日は出さない</button>
       </div>
     </div>
-  `).join("") : `<p class="empty">今日の献立が空です。「昨日をコピー」または「マスタをすべて載せる」を使ってください。</p>`;
+  `).join("") : `<p class="empty">今日の献立が空です。下の品目マスタ一覧で「今日に載せる」を押して追加してください。</p>`;
 }
 
 function cartCount(menuId) {
@@ -1082,18 +1041,78 @@ function largeKindText(menu) {
   return "大盛りなし";
 }
 
+function masterMatchesSearch(menu) {
+  const q = masterSearchQuery.trim().toLowerCase();
+  if (!q) return true;
+  return (menu.name || "").toLowerCase().includes(q);
+}
+
+function showMasterListNotice(message) {
+  const notice = document.getElementById("masterListNotice");
+  if (!notice) return;
+  notice.textContent = message;
+  notice.hidden = false;
+  if (masterListNoticeTimer) window.clearTimeout(masterListNoticeTimer);
+  masterListNoticeTimer = window.setTimeout(() => {
+    notice.hidden = true;
+    masterListNoticeTimer = null;
+  }, 4500);
+}
+
+function focusMasterListItem(menuId, message) {
+  switchView("menu");
+  masterSearchQuery = "";
+  const searchInput = document.getElementById("masterSearch");
+  if (searchInput) searchInput.value = "";
+  renderManage();
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      const panel = document.querySelector(".master-list-panel");
+      const row = document.querySelector(`[data-master-id="${menuId}"]`);
+      panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (row) {
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        row.classList.remove("is-just-added");
+        void row.offsetWidth;
+        row.classList.add("is-just-added");
+        window.setTimeout(() => row.classList.remove("is-just-added"), 2600);
+      }
+      if (message) showMasterListNotice(message);
+    });
+  });
+}
+
 function renderManage() {
   document.getElementById("largePriceInput").value = state.largePrice;
   document.getElementById("noodleLargePriceInput").value = state.noodleLargePrice;
   renderOrderNumberSettings();
   renderDailyBoard();
   const masters = Array.isArray(state.menuMaster) ? state.menuMaster : [];
-  document.getElementById("manageList").innerHTML = masters.map((menu) => `
-    <div class="manage-item">
+  const sorted = [...masters].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+  const filtered = sorted.filter((menu) => masterMatchesSearch(menu));
+  const list = document.getElementById("manageList");
+  const empty = document.getElementById("masterSearchEmpty");
+  const meta = document.getElementById("masterListMeta");
+  if (meta) {
+    const q = masterSearchQuery.trim();
+    meta.textContent = q
+      ? `全${masters.length}品中 ${filtered.length}品を表示（五十音順）`
+      : `全${masters.length}品・五十音順。載せたい品は「今日に載せる」を押してください`;
+  }
+  if (list) {
+    list.innerHTML = filtered.length ? filtered.map((menu) => {
+      const daily = dailyItemByMenuId(menu.id);
+      const todayBadge = daily?.visible
+        ? `<span class="master-today-badge">献立に載せ中</span>`
+        : daily
+          ? `<span class="master-today-badge is-off">今日は非表示</span>`
+          : "";
+      return `
+    <div class="manage-item" data-master-id="${menu.id}">
       <div class="manage-row">
         <div>
-          <strong>${escapeHtml(menu.name)}</strong>
-          <div class="manage-meta">標準${yen(menu.price)} ／ ${largeKindText(menu)}</div>
+          <strong>${escapeHtml(menu.name)}</strong> ${todayBadge}
+          <div class="manage-meta">標準${yen(menu.price)} ／ 在庫の目安${menu.defaultStock ?? 10}個 ／ ${largeKindText(menu)}</div>
         </div>
         <div class="manage-actions">
           <button type="button" class="secondary-btn" data-edit="${menu.id}">編集</button>
@@ -1102,7 +1121,11 @@ function renderManage() {
         </div>
       </div>
     </div>
-  `).join("") || `<p class="empty">マスタに品目がありません</p>`;
+  `;
+    }).join("") : "";
+  }
+  if (empty) empty.hidden = filtered.length > 0 || masters.length === 0;
+  if (masters.length === 0 && list) list.innerHTML = `<p class="empty">マスタに品目がありません。上のフォームから追加してください。</p>`;
 }
 
 function restockDailyMenu(menuId, amount) {
@@ -2283,15 +2306,13 @@ document.getElementById("menuForm").addEventListener("submit", (event) => {
   } else {
     const menu = normalizeMenu({ id: `m${Date.now()}`, ...payload });
     state.menuMaster.push(menu);
-    addMasterToTodayBoard(menu, Math.max(0, initialStock));
-    todayBoard().publishedAt = null;
     focusMenuId = menu.id;
-    focusMessage = `「${payload.name}」をマスタと今日の献立に追加しました。下の行をご確認ください`;
+    focusMessage = `「${payload.name}」を品目マスタに追加しました。「今日に載せる」で献立へ載せられます`;
   }
   saveState();
   resetForm();
   renderAll();
-  if (focusMenuId) focusDailyBoardItem(focusMenuId, focusMessage);
+  if (focusMenuId) focusMasterListItem(focusMenuId, focusMessage);
 });
 
 document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
@@ -2371,9 +2392,11 @@ if (dailyBoardList) {
   });
 }
 
-document.getElementById("copyYesterdayBtn")?.addEventListener("click", copyYesterdayMenuToToday);
 document.getElementById("publishTodayMenuBtn")?.addEventListener("click", publishTodayMenu);
-document.getElementById("loadAllMastersBtn")?.addEventListener("click", loadAllMastersIntoToday);
+document.getElementById("masterSearch")?.addEventListener("input", (event) => {
+  masterSearchQuery = event.target.value;
+  renderManage();
+});
 
 const todayMenuBannerEl = document.getElementById("todayMenuBanner");
 if (todayMenuBannerEl) {

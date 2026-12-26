@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=35" />
+  <link rel="stylesheet" href="app.css?v=36" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -162,7 +162,6 @@
     </section>
 
     <section id="view-menu" class="view">
-      <button type="button" class="view-back-btn" data-goto-view="order">← 受付へ戻る</button>
       <div class="pane-head">
         <h1>献立の管理</h1>
         <p>毎朝ここで今日の品を整えて公開します（受付タブとは別画面です）</p>
@@ -171,8 +170,6 @@
         <h2 class="subhead">今日の献立</h2>
         <p id="dailyBoardStatus" class="setting-note"></p>
         <div class="daily-board-toolbar">
-          <button type="button" id="copyYesterdayBtn" class="secondary-btn">昨日をコピー</button>
-          <button type="button" id="loadAllMastersBtn" class="secondary-btn">マスタをすべて載せる</button>
           <button type="button" id="publishTodayMenuBtn" class="primary-btn">今日のメニューを公開</button>
         </div>
         <p id="dailyBoardNotice" class="daily-board-notice" hidden></p>
@@ -185,7 +182,7 @@
         <label>品名<input id="itemName" required maxlength="30" placeholder="例: からあげ定食" /></label>
         <label>標準価格<input id="itemPrice" type="number" min="0" step="10" required placeholder="850" /></label>
         <label>初回の在庫（今日の献立に追加するとき）<input id="itemStock" type="number" min="0" step="1" required placeholder="10" /></label>
-        <label>残り僅かになる数<input id="itemLow" type="number" min="0" step="1" value="5" /></label>
+        <label>残り僅かになり色を変える数<input id="itemLow" type="number" min="0" step="1" value="5" /></label>
         <label>大盛り
           <select id="itemLargeKind">
             <option value="none">大盛りなし</option>
@@ -219,7 +216,16 @@
         <input id="orderNumberMax" type="number" min="0" max="999" step="1" inputmode="numeric" />
       </label>
       <p id="orderNumberHint" class="setting-note"></p>
-      <div id="manageList" class="manage-list"></div>
+      <div class="master-list-panel">
+        <label class="master-search menu-search">
+          <span class="visually-hidden">品目マスタを絞り込む</span>
+          <input type="search" id="masterSearch" placeholder="品名で検索（例：定食、うどん）" autocomplete="off" enterkeyhint="search" />
+        </label>
+        <p id="masterListMeta" class="setting-note"></p>
+        <p id="masterListNotice" class="master-list-notice" hidden></p>
+        <div id="manageList" class="manage-list master-list-scroll"></div>
+        <p id="masterSearchEmpty" class="empty" hidden>該当する品目がありません</p>
+      </div>
     </section>
   </main>
 
@@ -304,6 +310,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=35"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>
