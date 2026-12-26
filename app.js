@@ -1792,6 +1792,31 @@ function showTodayTotal() {
   afterSalesDetailShown("today");
 }
 
+function renderRankedSalesList({ title, rows, emptyMessage }) {
+  if (!rows.length) return `<p class="empty">${emptyMessage}</p>`;
+  const grandTotal = rows.reduce((sum, row) => sum + row.amount, 0);
+  const topAmount = rows[0].amount || 1;
+  return `
+    <div class="sales-detail">
+      <h3 class="sales-detail-title">${escapeHtml(title)}</h3>
+      <p class="sales-detail-lead">今日の合計 <strong>${yen(grandTotal)}</strong>・${rows.length}種類</p>
+      <ol class="sales-rank-list">
+        ${rows.map((row, index) => `
+          <li class="sales-rank-item" style="--share:${Math.round((row.amount / topAmount) * 100)}">
+            <span class="sales-rank-num">${index + 1}</span>
+            <div class="sales-rank-body">
+              <span class="sales-rank-name">${escapeHtml(row.label)}</span>
+              <span class="sales-rank-sub">${escapeHtml(row.sub)}</span>
+            </div>
+            <strong class="sales-rank-amount">${yen(row.amount)}</strong>
+          </li>
+        `).join("")}
+      </ol>
+      <p class="sales-rank-note">売上の多い順です。薄い色は1位との比較の目安です。</p>
+    </div>
+  `;
+}
+
 function showItemSales() {
   const map = {};
   todayOrders().forEach((order) => {
@@ -1802,19 +1827,18 @@ function showItemSales() {
       map[key].total += item.lineTotal;
     });
   });
-  const rows = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
-  const max = rows.reduce((m, row) => Math.max(m, row[1].total), 0) || 1;
-  document.getElementById("salesResult").innerHTML = rows.length ? `
-    <p>今日の品目別売上</p>
-    ${rows.map(([name, info]) => `
-      <div class="bar-row">
-        <span>${escapeHtml(name)}</span>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(info.total / max * 100)}%"></div></div>
-        <strong>${yen(info.total)}</strong>
-      </div>
-      <div class="manage-meta">${info.qty}個</div>
-    `).join("")}
-  ` : `<p class="empty">今日の品目別売上はまだありません</p>`;
+  const rows = Object.entries(map)
+    .sort((a, b) => b[1].total - a[1].total)
+    .map(([name, info]) => ({
+      label: name,
+      sub: `${info.qty}個`,
+      amount: info.total,
+    }));
+  document.getElementById("salesResult").innerHTML = renderRankedSalesList({
+    title: "今日の品目別売上",
+    rows,
+    emptyMessage: "今日の品目別売上はまだありません",
+  });
   afterSalesDetailShown("items");
 }
 
@@ -1826,18 +1850,18 @@ function showPaySales() {
     map[key].count += 1;
     map[key].total += order.total;
   });
-  const rows = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
-  const max = rows.reduce((m, row) => Math.max(m, row[1].total), 0) || 1;
-  document.getElementById("salesResult").innerHTML = rows.length ? `
-    <p>今日の支払い方法別</p>
-    ${rows.map(([name, info]) => `
-      <div class="bar-row">
-        <span>${escapeHtml(name)}（${info.count}件）</span>
-        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(info.total / max * 100)}%"></div></div>
-        <strong>${yen(info.total)}</strong>
-      </div>
-    `).join("")}
-  ` : `<p class="empty">今日の支払いはまだありません</p>`;
+  const rows = Object.entries(map)
+    .sort((a, b) => b[1].total - a[1].total)
+    .map(([name, info]) => ({
+      label: name,
+      sub: `${info.count}件`,
+      amount: info.total,
+    }));
+  document.getElementById("salesResult").innerHTML = renderRankedSalesList({
+    title: "今日の支払い方法別",
+    rows,
+    emptyMessage: "今日の支払いはまだありません",
+  });
   afterSalesDetailShown("pay");
 }
 

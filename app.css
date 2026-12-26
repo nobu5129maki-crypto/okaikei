@@ -544,6 +544,55 @@ main { padding: 16px; }
 }
 .sales-result, .daily-list, .manage-list, .menu-form { padding: 14px; margin-bottom: 14px; }
 .big-number { font-size: 2.2rem; margin: 8px 0; }
+.sales-detail-title { margin: 0; font-size: 1.05rem; }
+.sales-detail-lead { margin: 6px 0 14px; color: var(--muted); line-height: 1.5; }
+.sales-detail-lead strong { color: var(--ink); font-size: 1.2rem; }
+.sales-rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sales-rank-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #fffdf8;
+  overflow: hidden;
+}
+.sales-rank-item::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--share, 0) * 1%);
+  max-width: 100%;
+  background: linear-gradient(90deg, rgba(240, 139, 127, 0.2), rgba(240, 139, 127, 0.06));
+  pointer-events: none;
+}
+.sales-rank-num {
+  position: relative;
+  font-weight: 800;
+  color: var(--muted);
+  text-align: center;
+}
+.sales-rank-item:first-child .sales-rank-num { color: var(--coral); font-size: 1.15rem; }
+.sales-rank-body { position: relative; min-width: 0; }
+.sales-rank-name {
+  display: block;
+  font-weight: 800;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.sales-rank-sub { display: block; margin-top: 2px; font-size: 0.88rem; color: var(--muted); }
+.sales-rank-amount { position: relative; font-size: 1.08rem; white-space: nowrap; }
+.sales-rank-note { margin: 12px 0 0; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
 .bar-row { display: grid; grid-template-columns: 110px 1fr 88px; gap: 8px; align-items: center; margin: 8px 0; }
 .bar-track { background: #efe6d6; border-radius: 999px; height: 12px; overflow: hidden; }
 .bar-fill { background: var(--coral); height: 100%; }
