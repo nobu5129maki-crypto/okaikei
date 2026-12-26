@@ -1153,14 +1153,6 @@ function salesPrevPeriodKey(period, key) {
   return "";
 }
 
-function salesCompareDeltaText(current, previous) {
-  if (previous <= 0) return current > 0 ? "前年データなし" : "";
-  const diff = current - previous;
-  const pct = Math.round((diff / previous) * 100);
-  const sign = diff > 0 ? "+" : "";
-  return `${sign}${yen(diff)}（${sign}${pct}%）`;
-}
-
 function formatSalesLabel(period, key) {
   if (period === "day") {
     const parts = key.split("-");
@@ -1177,45 +1169,6 @@ function salesPeriodUnit(period) {
   if (period === "day") return "日";
   if (period === "month") return "か月";
   return "年";
-}
-
-function renderBarRows(rows, labelFn) {
-  const max = rows.reduce((m, row) => Math.max(m, row[1]), 0) || 1;
-  return rows.map(([key, value]) => `
-    <div class="bar-row">
-      <span>${escapeHtml(labelFn(key))}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(value / max * 100)}%"></div></div>
-      <strong>${yen(value)}</strong>
-    </div>
-  `).join("");
-}
-
-function renderCompareBarRows(period, rows, totalsMap) {
-  const max = rows.reduce((peak, [key, value]) => {
-    const prev = totalsMap[salesPrevPeriodKey(period, key)] || 0;
-    return Math.max(peak, value, prev);
-  }, 0) || 1;
-  const prevWord = period === "month" ? "前年同月" : "前年";
-  return rows.map(([key, value]) => {
-    const prev = totalsMap[salesPrevPeriodKey(period, key)] || 0;
-    const delta = salesCompareDeltaText(value, prev);
-    return `
-      <div class="compare-bar-block">
-        <div class="compare-bar-title">${escapeHtml(formatSalesLabel(period, key))}</div>
-        ${delta ? `<p class="compare-bar-delta">${escapeHtml(delta)}</p>` : ""}
-        <div class="bar-row">
-          <span>今年</span>
-          <div class="bar-track"><div class="bar-fill bar-fill-current" style="width:${Math.round(value / max * 100)}%"></div></div>
-          <strong>${yen(value)}</strong>
-        </div>
-        <div class="bar-row">
-          <span>${prevWord}</span>
-          <div class="bar-track"><div class="bar-fill bar-fill-prev" style="width:${Math.round(prev / max * 100)}%"></div></div>
-          <strong>${yen(prev)}</strong>
-        </div>
-      </div>
-    `;
-  }).join("");
 }
 
 function renderCompareVerticalChart(period, rows, totalsMap) {
@@ -1290,10 +1243,6 @@ function renderSalesChart() {
       `).join("")}
     </div>
     `}
-    <h2 class="subhead">内訳</h2>
-    ${compareMode
-      ? renderCompareBarRows(salesPeriod, rows, totalsMap)
-      : renderBarRows(rows, (key) => formatSalesLabel(salesPeriod, key))}
   ` : `<p class="empty">まだ${titles[salesPeriod]}のデータはありません</p>`;
 }
 
@@ -1865,17 +1814,6 @@ function showPaySales() {
   afterSalesDetailShown("pay");
 }
 
-function showMonthSales() {
-  salesPeriod = "month";
-  renderSalesChart();
-  switchView("sales");
-  document.getElementById("salesResult").innerHTML = "";
-  setSalesActionActive("month");
-  const chart = document.getElementById("salesChartPanel");
-  flashSalesBlock(chart);
-  scrollToSalesBlock(chart);
-}
-
 function resetForm() {
   document.getElementById("menuForm").reset();
   document.getElementById("editId").value = "";
@@ -2133,8 +2071,6 @@ document.querySelectorAll(".sales-period").forEach((btn) => {
 document.getElementById("todayTotalBtn").addEventListener("click", showTodayTotal);
 document.getElementById("itemSalesBtn").addEventListener("click", showItemSales);
 document.getElementById("paySalesBtn").addEventListener("click", showPaySales);
-document.getElementById("monthSalesBtn").addEventListener("click", showMonthSales);
-
 document.getElementById("menuForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const id = document.getElementById("editId").value;
