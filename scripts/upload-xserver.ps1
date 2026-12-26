@@ -21,10 +21,26 @@ try {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   Write-Host "Uploading public files ..."
-  $rootFiles = @('index.html', 'app.css', 'app.js', '.htaccess', 'manifest.webmanifest', 'service-worker.js')
+  $rootFiles = @(
+    'index.php', 'index.html', 'app.html', 'app.css', 'app.js',
+    '.htaccess', 'manifest.webmanifest', 'service-worker.js',
+    'login.html', 'login.css', 'login.js'
+  )
   foreach ($name in $rootFiles) {
-    & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new (Join-Path $Root $name) "${Remote}:${RemoteDir}/$name"
+    $local = Join-Path $Root $name
+    if (-not (Test-Path $local)) { continue }
+    & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new $local "${Remote}:${RemoteDir}/$name"
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  }
+
+  $authDir = Join-Path $Root "auth"
+  if (Test-Path $authDir) {
+    & ssh @sshBase $Remote "mkdir -p $RemoteDir/auth"
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Get-ChildItem $authDir -Filter "*.php" | ForEach-Object {
+      & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new $_.FullName "${Remote}:${RemoteDir}/auth/$($_.Name)"
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
   }
 
   $iconFiles = @('okaikei-iphone-180.png', 'okaikei-android-192.png', 'okaikei-android-512.png')

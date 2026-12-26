@@ -1,9 +1,9 @@
 const CACHE_NAME = "okaikei-shell-v1";
 const PRECACHE = [
   "./",
-  "./index.html",
-  "./app.css",
-  "./app.js",
+  "./login.html",
+  "./login.css",
+  "./login.js",
   "./manifest.webmanifest",
   "./icons/okaikei-android-192.png",
   "./icons/okaikei-iphone-180.png",

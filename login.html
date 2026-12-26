@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="おかいけい" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1b2454" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
+  <link rel="stylesheet" href="login.css?v=1" />
+  <title>おかいけい — ログイン</title>
+</head>
+<body class="login-page">
+  <main class="login-shell">
+  <div class="login-brand">
+    <img src="icons/okaikei-iphone-180.png" alt="" width="72" height="72" />
+    <h1>おかいけい</h1>
+    <p class="login-lead">受付・厨房・会計サポート（購入者専用）</p>
+  </div>
+
+  <section class="login-install card" aria-labelledby="installTitle">
+    <h2 id="installTitle">先にホーム画面へ追加（おすすめ）</h2>
+    <p class="login-install-text">ログインの前でも、この画面からアプリをインストールできます。追加後はアイコンから開けます。</p>
+    <div class="login-install-actions">
+      <button type="button" id="installAppBtn" class="primary-btn" hidden>インストール</button>
+      <button type="button" id="installIosBtn" class="secondary-btn">iPhoneの手順</button>
+    </div>
+    <p id="installHint" class="login-install-hint">Android は「インストール」、iPhone は Safari で「ホーム画面に追加」</p>
+  </section>
+
+  <section class="login-form card" aria-labelledby="loginTitle">
+    <h2 id="loginTitle">ログイン</h2>
+    <p class="login-note">noteでお渡ししたIDとパスワードを入力してください。</p>
+    <form id="loginForm" autocomplete="on">
+      <label>ログインID
+        <input id="loginId" name="login_id" type="text" autocomplete="username" required />
+      </label>
+      <label>パスワード
+        <span class="password-wrap">
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required />
+          <button type="button" id="togglePasswordBtn" class="text-btn password-toggle" aria-pressed="false">表示</button>
+        </span>
+      </label>
+      <p id="loginError" class="login-error" hidden></p>
+      <button type="submit" class="primary-btn" id="loginSubmitBtn">ログインして使う</button>
+    </form>
+  </section>
+  </main>
+
+  <div id="installHelpModal" class="modal" hidden>
+    <div class="modal-card install-help-card">
+      <h2>ホーム画面に追加（iPhone）</h2>
+      <ol class="install-help-steps">
+        <li>iPhone では <strong>Safari</strong> でこのページを開きます</li>
+        <li>下の <strong>共有</strong> ボタン（□↑）をタップ</li>
+        <li><strong>ホーム画面に追加</strong> を選び、追加を押します</li>
+      </ol>
+      <p class="install-help-note">追加後はホーム画面のアイコンから開き、ログインしてご利用ください。</p>
+      <button type="button" id="closeInstallHelpBtn" class="primary-btn">OK</button>
+    </div>
+  </div>
+
+  <script src="login.js?v=1"></script>
+</body>
+</html>

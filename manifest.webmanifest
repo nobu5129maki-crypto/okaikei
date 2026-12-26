@@ -2,7 +2,7 @@
   "name": "おかいけい",
   "short_name": "おかいけい",
   "description": "飲食店の受付・厨房・売上用アプリ",
-  "start_url": "./index.html",
+  "start_url": "./login.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

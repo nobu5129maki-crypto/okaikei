@@ -869,6 +869,10 @@ body.is-checkout-open #view-order.is-active {
   color: var(--ink);
 }
 #view-order .view-back-btn { display: none; }
+.manage-logout-btn {
+  width: 100%;
+  margin: 12px 0 4px;
+}
 .master-list-panel {
   margin-top: 8px;
   padding: 12px;

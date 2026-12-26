@@ -27,10 +27,17 @@
 - **iPhone（Safari）**: 共有ボタン → **ホーム画面に追加**（アプリ内の「iPhoneの手順」にも記載）
 - インストール後はホーム画面のアイコンから起動でき、単独画面で使えます
 
+## 購入者向け認証（エックスサーバー）
+
+- ログイン画面: `login.html`（PWA インストール可）
+- アプリ本体: `index.php`（セッション必須）
+- 認証設定: `/home/xs519923/config/okaikei-config.php`（public_html 外・リポジトリ非コミット）
+- 購入者追加: `powershell -ExecutionPolicy Bypass -File scripts/provision-purchaser.ps1`
+
 ## 公開先
 
 - GitHub: https://github.com/nobu5129maki-crypto/okaikei
-- エックスサーバー: https://xs519923.xsrv.jp/okaikei/
+- エックスサーバー: https://xs519923.xsrv.jp/okaikei/login.html
 
 ## アップロード
 
