@@ -183,6 +183,29 @@ body {
   flex-wrap: wrap;
   gap: 6px;
 }
+.daily-board-notice {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e8f4ec;
+  border: 1px solid #b9d7c5;
+  color: var(--ok);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.daily-board-notice[hidden] { display: none; }
+.daily-board-item.is-just-added {
+  background: #fff4dc;
+  border-radius: 14px;
+  padding: 12px;
+  margin: 0 -8px;
+  box-shadow: 0 0 0 2px #e0a24a;
+  animation: daily-board-pulse 0.9s ease-in-out 2;
+}
+@keyframes daily-board-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px #e0a24a; }
+  50% { box-shadow: 0 0 0 4px rgba(224, 162, 74, 0.45); }
+}
 
 main { padding: 16px; }
 .view { display: none; }

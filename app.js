@@ -43,6 +43,7 @@ const defaultState = () => {
 };
 
 let dayChangeNotice = null;
+let dailyBoardNoticeTimer = null;
 
 const yen = (n) => `¥${Number(n).toLocaleString("ja-JP")}`;
 const todayKey = (d = new Date()) => {
@@ -542,7 +543,7 @@ function addMasterToTodayBoard(master, stock) {
   const existing = dailyItemByMenuId(master.id);
   if (existing) {
     existing.visible = true;
-    return;
+    return false;
   }
   board.items.push(normalizeDailyItem({
     menuId: master.id,
@@ -554,6 +555,39 @@ function addMasterToTodayBoard(master, stock) {
     sortOrder: board.items.length,
     visible: true,
   }, master));
+  return true;
+}
+
+function showDailyBoardNotice(message) {
+  const notice = document.getElementById("dailyBoardNotice");
+  if (!notice) return;
+  notice.textContent = message;
+  notice.hidden = false;
+  if (dailyBoardNoticeTimer) window.clearTimeout(dailyBoardNoticeTimer);
+  dailyBoardNoticeTimer = window.setTimeout(() => {
+    notice.hidden = true;
+    dailyBoardNoticeTimer = null;
+  }, 4500);
+}
+
+function focusDailyBoardItem(menuId, message) {
+  switchView("menu");
+  renderDailyBoard();
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      const panel = document.querySelector(".daily-board-panel");
+      const row = document.querySelector(`[data-daily-id="${menuId}"]`);
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (row) {
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        row.classList.remove("is-just-added");
+        void row.offsetWidth;
+        row.classList.add("is-just-added");
+        window.setTimeout(() => row.classList.remove("is-just-added"), 2600);
+      }
+      if (message) showDailyBoardNotice(message);
+    });
+  });
 }
 
 function moveDailyItem(menuId, delta) {
@@ -1853,6 +1887,8 @@ document.getElementById("menuForm").addEventListener("submit", (event) => {
     allowLarge: document.getElementById("itemLargeKind").value !== "none",
   };
   if (!payload.name) return;
+  let focusMenuId = "";
+  let focusMessage = "";
   if (id) {
     const menu = menuById(id);
     Object.assign(menu, payload);
@@ -1866,10 +1902,13 @@ document.getElementById("menuForm").addEventListener("submit", (event) => {
     state.menuMaster.push(menu);
     addMasterToTodayBoard(menu, Math.max(0, initialStock));
     todayBoard().publishedAt = null;
+    focusMenuId = menu.id;
+    focusMessage = `「${payload.name}」をマスタと今日の献立に追加しました。下の行をご確認ください`;
   }
   saveState();
   resetForm();
   renderAll();
+  if (focusMenuId) focusDailyBoardItem(focusMenuId, focusMessage);
 });
 
 document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
@@ -1881,10 +1920,14 @@ document.getElementById("manageList").addEventListener("click", (event) => {
   if (addTodayBtn) {
     const menu = menuById(addTodayBtn.dataset.addToday);
     if (menu) {
-      addMasterToTodayBoard(menu, menu.defaultStock ?? 10);
+      const inserted = addMasterToTodayBoard(menu, menu.defaultStock ?? 10);
       todayBoard().publishedAt = null;
       saveState();
       renderAll();
+      const message = inserted
+        ? `「${menu.name}」を今日の献立に追加しました`
+        : `「${menu.name}」を今日の献立で表示するようにしました`;
+      focusDailyBoardItem(menu.id, `${message}。上の今日の献立をご確認ください`);
     }
     return;
   }
