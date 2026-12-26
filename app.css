@@ -600,10 +600,18 @@ main { padding: 16px; }
 .modal {
   position: fixed;
   inset: 0;
+  z-index: 40;
   background: rgba(27, 36, 84, 0.55);
   display: grid;
   place-items: center;
   padding: 20px;
+}
+body.is-checkout-open .ticket-pane,
+body.is-checkout-open .cart-sheet-backdrop {
+  display: none !important;
+}
+body.is-checkout-open #view-order.is-active {
+  padding-bottom: 16px;
 }
 .modal[hidden] { display: none; }
 .modal-card {

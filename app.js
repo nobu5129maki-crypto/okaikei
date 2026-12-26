@@ -1574,6 +1574,7 @@ function closeCheckoutToOrder() {
   const modal = document.getElementById("payModal");
   if (!modal || modal.hidden) return;
   modal.hidden = true;
+  setCheckoutUiOpen(false);
   checkout = { method: "", cashInput: "" };
   const target = document.getElementById("menuSearch") || document.getElementById("menuGrid");
   if (target && typeof target.scrollIntoView === "function") {
@@ -1594,6 +1595,11 @@ function goToView(viewName) {
   }
 }
 
+function setCheckoutUiOpen(open) {
+  document.body.classList.toggle("is-checkout-open", open);
+  if (open) setCartSheetOpen(false);
+}
+
 function openCheckout() {
   if (!state.cart.length) return;
   checkout = { method: "", cashInput: "" };
@@ -1605,6 +1611,7 @@ function openCheckout() {
     </button>
   `).join("");
   renderCheckout();
+  setCheckoutUiOpen(true);
   document.getElementById("payModal").hidden = false;
 }
 
@@ -1718,6 +1725,7 @@ function submitOrder() {
   saveState();
   renderAll();
   document.getElementById("payModal").hidden = true;
+  setCheckoutUiOpen(false);
   document.getElementById("issuedNumber").textContent = String(order.number);
   document.getElementById("issuedTotal").textContent = `合計 ${yen(order.total)} をお客さまへお伝えください`;
   document.getElementById("issuedPay").textContent = pay.cash
