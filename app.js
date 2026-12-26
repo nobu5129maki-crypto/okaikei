@@ -747,7 +747,12 @@ function renderDailyBoard() {
       <div class="daily-board-actions">
         <button type="button" class="secondary-btn" data-daily-up="${item.menuId}">↑</button>
         <button type="button" class="secondary-btn" data-daily-down="${item.menuId}">↓</button>
-        <button type="button" class="secondary-btn" data-daily-restock="${item.menuId}" data-amount="5">+5</button>
+        <div class="daily-stock-stepper" aria-label="在庫の増減">
+          <button type="button" class="secondary-btn daily-stock-btn" data-daily-stock="${item.menuId}" data-amount="-5">−5</button>
+          <button type="button" class="secondary-btn daily-stock-btn" data-daily-stock="${item.menuId}" data-amount="-1">−1</button>
+          <button type="button" class="secondary-btn daily-stock-btn" data-daily-stock="${item.menuId}" data-amount="1">+1</button>
+          <button type="button" class="secondary-btn daily-stock-btn" data-daily-stock="${item.menuId}" data-amount="5">+5</button>
+        </div>
         <button type="button" class="danger-btn" data-daily-remove="${item.menuId}">今日は出さない</button>
       </div>
     </div>
@@ -1128,14 +1133,16 @@ function renderManage() {
   if (masters.length === 0 && list) list.innerHTML = `<p class="empty">マスタに品目がありません。上のフォームから追加してください。</p>`;
 }
 
-function restockDailyMenu(menuId, amount) {
+function adjustDailyStock(menuId, amount) {
   const item = dailyItemByMenuId(menuId);
-  const add = Math.floor(Number(amount));
-  if (!item || add <= 0) return;
-  item.stock += add;
+  const delta = Math.floor(Number(amount));
+  if (!item || !delta) return;
+  item.stock = Math.max(0, item.stock + delta);
+  todayBoard().publishedAt = null;
   saveState();
   renderMenuGrid();
   renderDailyBoard();
+  renderTodayMenuBanner();
 }
 
 function applyDailyFieldFromUi(menuId, field, rawValue) {
@@ -2355,11 +2362,11 @@ if (dailyBoardList) {
   dailyBoardList.addEventListener("click", (event) => {
     const up = event.target.closest("[data-daily-up]");
     const down = event.target.closest("[data-daily-down]");
-    const restock = event.target.closest("[data-daily-restock]");
+    const stockBtn = event.target.closest("[data-daily-stock]");
     const remove = event.target.closest("[data-daily-remove]");
     if (up) moveDailyItem(up.dataset.dailyUp, -1);
     if (down) moveDailyItem(down.dataset.dailyDown, 1);
-    if (restock) restockDailyMenu(restock.dataset.dailyRestock, Number(restock.dataset.amount));
+    if (stockBtn) adjustDailyStock(stockBtn.dataset.dailyStock, Number(stockBtn.dataset.amount));
     if (remove) {
       const item = dailyItemByMenuId(remove.dataset.dailyRemove);
       if (item) {

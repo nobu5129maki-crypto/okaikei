@@ -208,6 +208,20 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  align-items: center;
+}
+.daily-stock-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: 4px;
+  width: 100%;
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+.daily-stock-btn {
+  min-height: 40px;
+  padding: 8px 6px;
+  font-size: 0.95rem;
 }
 .daily-board-notice {
   margin: 0 0 10px;
@@ -819,7 +833,21 @@ body.is-checkout-open #view-order.is-active {
   border-radius: 16px;
   background: #fffdf8;
 }
-.master-search { margin-bottom: 8px; }
+.master-search {
+  display: block;
+  margin: 0 0 12px;
+}
+.master-list-panel .master-search input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.master-list-meta {
+  margin: 0 0 10px;
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.45;
+  font-weight: 600;
+}
 .master-list-scroll {
   max-height: min(52vh, 440px);
   overflow-y: auto;
