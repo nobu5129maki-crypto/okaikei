@@ -1870,13 +1870,19 @@ function renderSalesPieChart(rows, grandTotal) {
     ? `<p class="sales-pie-footnote">※ 割合の極めて小さい${chartOnlyCount}件は円外ラベルを省略し、下の一覧で確認できます。</p>`
     : "";
 
-  const viewHeight = Math.max(480, 200 + callouts.length * 14);
+  let viewTop = cy - rOut - 36;
+  let viewBottom = cy + rOut + 36;
+  callouts.forEach((item) => {
+    viewTop = Math.min(viewTop, item.y - 22);
+    viewBottom = Math.max(viewBottom, item.y + 22);
+  });
+  const viewHeight = Math.max(460, viewBottom - viewTop + 24);
 
   return `
     <div class="sales-pie-panel">
       <svg
         class="sales-pie-svg"
-        viewBox="0 0 480 ${viewHeight}"
+        viewBox="0 ${viewTop.toFixed(0)} 480 ${viewHeight.toFixed(0)}"
         role="img"
         aria-label="売上割合の円グラフ。${escapeHtml(ariaSummary)}${more}"
       >
