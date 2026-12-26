@@ -1762,50 +1762,111 @@ const SALES_PIE_COLORS = [
   "#f4a6b8",
 ];
 
-function salesPieGradient(rows, grandTotal) {
-  if (rows.length === 1) return `${SALES_PIE_COLORS[0]} 0% 100%`;
-  let acc = 0;
-  return rows.map((row, index) => {
-    const from = acc;
-    acc += (row.amount / grandTotal) * 100;
-    const to = index === rows.length - 1 ? 100 : acc;
-    const color = SALES_PIE_COLORS[index % SALES_PIE_COLORS.length];
-    return `${color} ${from}% ${to}%`;
-  }).join(", ");
+function salesPiePolar(cx, cy, r, angleDeg) {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+
+function salesPieDonutSlice(cx, cy, rOut, rIn, startDeg, endDeg) {
+  const sweep = endDeg - startDeg;
+  const end = sweep >= 359.99 ? startDeg + 359.99 : endDeg;
+  const large = end - startDeg > 180 ? 1 : 0;
+  const o1 = salesPiePolar(cx, cy, rOut, startDeg);
+  const o2 = salesPiePolar(cx, cy, rOut, end);
+  const i2 = salesPiePolar(cx, cy, rIn, end);
+  const i1 = salesPiePolar(cx, cy, rIn, startDeg);
+  const f = (n) => n.toFixed(2);
+  return `M ${f(o1.x)} ${f(o1.y)} A ${rOut} ${rOut} 0 ${large} 1 ${f(o2.x)} ${f(o2.y)} L ${f(i2.x)} ${f(i2.y)} A ${rIn} ${rIn} 0 ${large} 0 ${f(i1.x)} ${f(i1.y)} Z`;
+}
+
+function salesPieShortLabel(name, max = 10) {
+  const text = String(name).trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1)}…`;
 }
 
 function renderSalesPieChart(rows, grandTotal) {
-  const gradient = salesPieGradient(rows, grandTotal);
+  const cx = 210;
+  const cy = 210;
+  const rOut = 94;
+  const rIn = 54;
+  const horiz = 18;
+  let cursor = -90;
+  let chartOnlyCount = 0;
+
+  const sliceParts = [];
+  const labelParts = [];
+
+  rows.forEach((row, index) => {
+    const share = grandTotal > 0 ? row.amount / grandTotal : 0;
+    let sweep = share * 360;
+    if (sweep <= 0) return;
+    if (rows.length === 1) sweep = 359.99;
+    const start = cursor;
+    const end = cursor + sweep;
+    const mid = start + sweep / 2;
+    cursor = end;
+
+    const color = SALES_PIE_COLORS[index % SALES_PIE_COLORS.length];
+    sliceParts.push(`<path class="sales-pie-slice" fill="${color}" d="${salesPieDonutSlice(cx, cy, rOut, rIn, start, end)}"/>`);
+
+    const pctText = formatSalesSharePercent(row.amount, grandTotal);
+    const short = salesPieShortLabel(row.label);
+    const inner = sweep >= 24;
+    const leader = !inner && sweep >= 10;
+
+    if (inner) {
+      const p = salesPiePolar(cx, cy, (rOut + rIn) / 2, mid);
+      const px = p.x.toFixed(1);
+      labelParts.push(`
+        <text class="sales-pie-txt-inner" x="${px}" y="${p.y.toFixed(1)}" text-anchor="middle">
+          <tspan x="${px}" dy="-0.35em">${escapeHtml(short)}</tspan>
+          <tspan x="${px}" dy="1.15em">${escapeHtml(pctText)}</tspan>
+        </text>
+      `);
+    } else if (leader) {
+      const edge = salesPiePolar(cx, cy, rOut, mid);
+      const elbow = salesPiePolar(cx, cy, rOut + 12, mid);
+      const onRight = Math.cos(((mid - 90) * Math.PI) / 180) >= 0;
+      const hx = onRight ? cx + rOut + 36 : cx - rOut - 36;
+      const tx = onRight ? hx + horiz : hx - horiz;
+      const ty = elbow.y.toFixed(1);
+      labelParts.push(`
+        <polyline class="sales-pie-leader" points="${edge.x.toFixed(1)},${edge.y.toFixed(1)} ${elbow.x.toFixed(1)},${elbow.y.toFixed(1)} ${hx.toFixed(1)},${ty}"/>
+        <text class="sales-pie-txt-out" x="${tx.toFixed(1)}" y="${ty}" text-anchor="${onRight ? "start" : "end"}">
+          <tspan dy="-0.2em">${escapeHtml(short)}</tspan>
+          <tspan x="${tx.toFixed(1)}" dy="1.15em" class="sales-pie-txt-out-pct">${escapeHtml(pctText)}</tspan>
+        </text>
+      `);
+    } else {
+      chartOnlyCount += 1;
+    }
+  });
+
   const ariaSummary = rows
     .slice(0, 8)
     .map((row) => `${row.label} ${formatSalesSharePercent(row.amount, grandTotal)}`)
     .join("、");
   const more = rows.length > 8 ? `、ほか${rows.length - 8}件` : "";
+  const footnote = chartOnlyCount > 0
+    ? `<p class="sales-pie-footnote">※ 割合の小さい${chartOnlyCount}件は文字が重なるため円上では省略し、下の一覧で確認できます。</p>`
+    : "";
+
   return `
     <div class="sales-pie-panel">
-      <div
-        class="sales-pie-donut"
-        style="background:conic-gradient(from -90deg, ${gradient})"
+      <svg
+        class="sales-pie-svg"
+        viewBox="0 0 420 420"
         role="img"
         aria-label="売上割合の円グラフ。${escapeHtml(ariaSummary)}${more}"
       >
-        <div class="sales-pie-hole">
-          <strong>合計</strong>
-          <span>${yen(grandTotal)}</span>
-        </div>
-      </div>
-      <ul class="sales-pie-legend">
-        ${rows.map((row, index) => {
-          const color = SALES_PIE_COLORS[index % SALES_PIE_COLORS.length];
-          return `
-            <li>
-              <span class="sales-pie-swatch" style="background:${color}"></span>
-              <span class="sales-pie-legend-name">${escapeHtml(row.label)}</span>
-              <span class="sales-pie-legend-pct">${formatSalesSharePercent(row.amount, grandTotal)}</span>
-            </li>
-          `;
-        }).join("")}
-      </ul>
+        ${sliceParts.join("")}
+        <circle class="sales-pie-center-hole" cx="${cx}" cy="${cy}" r="${rIn - 4}" />
+        <text class="sales-pie-center-title" x="${cx}" y="${cy - 6}" text-anchor="middle">合計</text>
+        <text class="sales-pie-center-val" x="${cx}" y="${cy + 14}" text-anchor="middle">${escapeHtml(yen(grandTotal))}</text>
+        ${labelParts.join("")}
+      </svg>
+      ${footnote}
     </div>
   `;
 }
@@ -1836,7 +1897,7 @@ function renderRankedSalesList({ title, rows, emptyMessage, countUnit = "種類"
         `;
         }).join("")}
       </ol>
-      <p class="sales-rank-note">円グラフと一覧の色は対応しています。％は今日の合計に占める割合です。</p>
+      <p class="sales-rank-note">円グラフと一覧の色は同じです。大きい割合は円の中、小さい割合は引出し線で表示します。</p>
     </div>
   `;
 }
