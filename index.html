@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=19" />
+  <link rel="stylesheet" href="app.css?v=20" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -50,9 +50,10 @@
     <section id="view-order" class="view is-active">
       <div class="order-layout">
         <div class="menu-pane">
+          <div id="todayMenuBanner" class="today-menu-banner" hidden></div>
           <div class="pane-head menu-pane-head">
             <h1>メニューをタップ</h1>
-            <p>絞り込みで探しやすく。注文は下のバーにまとまります</p>
+            <p>今日の献立だけが表示されます。絞り込みで探しやすく</p>
             <label class="menu-search">
               <span class="visually-hidden">メニューを絞り込む</span>
               <input type="search" id="menuSearch" placeholder="例：うどん、定食…" autocomplete="off" enterkeyhint="search" />
@@ -161,14 +162,26 @@
 
     <section id="view-menu" class="view">
       <div class="pane-head">
-        <h1>メニュー登録</h1>
-        <p>品名・価格を変えられます。仕込み後は在庫補充で個数を足せます</p>
+        <h1>メニュー・献立</h1>
+        <p>毎朝「今日の献立」を整えて公開。受付には今日の品だけ出ます</p>
       </div>
+      <div class="daily-board-panel">
+        <h2 class="subhead">今日の献立</h2>
+        <p id="dailyBoardStatus" class="setting-note"></p>
+        <div class="daily-board-toolbar">
+          <button type="button" id="copyYesterdayBtn" class="secondary-btn">昨日をコピー</button>
+          <button type="button" id="loadAllMastersBtn" class="secondary-btn">マスタをすべて載せる</button>
+          <button type="button" id="publishTodayMenuBtn" class="primary-btn">今日のメニューを公開</button>
+        </div>
+        <div id="dailyBoardList" class="daily-board-list manage-list"></div>
+      </div>
+      <h2 class="subhead">品目マスタ（辞書）</h2>
+      <p class="setting-note">よく使う品名・標準価格を登録します。在庫は「今日の献立」で管理します。</p>
       <form id="menuForm" class="menu-form">
         <input type="hidden" id="editId" />
         <label>品名<input id="itemName" required maxlength="30" placeholder="例: からあげ定食" /></label>
-        <label>価格<input id="itemPrice" type="number" min="0" step="10" required placeholder="850" /></label>
-        <label>在庫数<input id="itemStock" type="number" min="0" step="1" required placeholder="10" /></label>
+        <label>標準価格<input id="itemPrice" type="number" min="0" step="10" required placeholder="850" /></label>
+        <label>初回の在庫（今日の献立に追加するとき）<input id="itemStock" type="number" min="0" step="1" required placeholder="10" /></label>
         <label>残り僅かになる数<input id="itemLow" type="number" min="0" step="1" value="5" /></label>
         <label>大盛り
           <select id="itemLargeKind">
@@ -203,7 +216,6 @@
         <input id="orderNumberMax" type="number" min="0" max="999" step="1" inputmode="numeric" />
       </label>
       <p id="orderNumberHint" class="setting-note"></p>
-      <h2 class="subhead">在庫を補充</h2>
       <div id="manageList" class="manage-list"></div>
     </section>
   </main>
@@ -277,6 +289,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

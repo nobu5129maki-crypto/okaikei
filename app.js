@@ -11,26 +11,38 @@ const PAYMENTS = [
 
 const NOODLE_NAME = /うどん|そば|蕎麦|ラーメン|麺|パスタ|焼きそば|焼そば/;
 
-const defaultState = () => ({
+const defaultMenuMaster = () => [
+  { id: "m1", name: "からあげ定食", price: 850, defaultStock: 12, lowAt: 5, allowLarge: true, largeKind: "rice" },
+  { id: "m2", name: "しょうが焼き定食", price: 900, defaultStock: 8, lowAt: 5, allowLarge: true, largeKind: "rice" },
+  { id: "m3", name: "さば塩焼き定食", price: 880, defaultStock: 4, lowAt: 5, allowLarge: true, largeKind: "rice" },
+  { id: "m4", name: "カレーライス", price: 750, defaultStock: 10, lowAt: 5, allowLarge: true, largeKind: "rice" },
+  { id: "m5", name: "かけうどん", price: 550, defaultStock: 15, lowAt: 5, allowLarge: true, largeKind: "noodle" },
+  { id: "m6", name: "おにぎり", price: 180, defaultStock: 2, lowAt: 5, allowLarge: false, largeKind: "none" },
+  { id: "m7", name: "コーラ", price: 200, defaultStock: 20, lowAt: 5, allowLarge: false, largeKind: "none" },
+  { id: "m8", name: "お茶", price: 150, defaultStock: 30, lowAt: 5, allowLarge: false, largeKind: "none" },
+];
+
+const defaultState = () => {
+  const menuMaster = defaultMenuMaster().map(normalizeMenu);
+  const date = todayKey();
+  return {
   largePrice: 100,
   noodleLargePrice: 100,
-  menus: [
-    { id: "m1", name: "からあげ定食", price: 850, stock: 12, lowAt: 5, allowLarge: true, largeKind: "rice" },
-    { id: "m2", name: "しょうが焼き定食", price: 900, stock: 8, lowAt: 5, allowLarge: true, largeKind: "rice" },
-    { id: "m3", name: "さば塩焼き定食", price: 880, stock: 4, lowAt: 5, allowLarge: true, largeKind: "rice" },
-    { id: "m4", name: "カレーライス", price: 750, stock: 10, lowAt: 5, allowLarge: true, largeKind: "rice" },
-    { id: "m5", name: "かけうどん", price: 550, stock: 15, lowAt: 5, allowLarge: true, largeKind: "noodle" },
-    { id: "m6", name: "おにぎり", price: 180, stock: 2, lowAt: 5, allowLarge: false, largeKind: "none" },
-    { id: "m7", name: "コーラ", price: 200, stock: 20, lowAt: 5, allowLarge: false, largeKind: "none" },
-    { id: "m8", name: "お茶", price: 150, stock: 30, lowAt: 5, allowLarge: false, largeKind: "none" },
-  ],
+  menuMaster,
+  dailyMenus: {
+    [date]: createBoardFromMasters(menuMaster, date, { publish: true }),
+  },
+  cartDate: date,
   orders: [],
   cart: [],
   orderNumberMin: 1,
   orderNumberMax: 200,
   orderNumberMode: "cycle",
   orderNumberCursor: null,
-});
+};
+};
+
+let dayChangeNotice = null;
 
 const yen = (n) => `¥${Number(n).toLocaleString("ja-JP")}`;
 const todayKey = (d = new Date()) => {
@@ -42,6 +54,7 @@ const todayKey = (d = new Date()) => {
 const monthKey = (d = new Date()) => todayKey(d).slice(0, 7);
 
 let state = loadState();
+finalizeMenuState();
 saveState();
 let checkout = { method: "", cashInput: "" };
 let kitchenFilter = "pending";
@@ -274,14 +287,20 @@ function syncKitchenSoundUi() {
 }
 
 function normalizeMenu(menu) {
+  const defaultStock = Number.isFinite(Number(menu.defaultStock))
+    ? Number(menu.defaultStock)
+    : (Number.isFinite(Number(menu.stock)) ? Number(menu.stock) : 10);
+  let base;
   if (menu.largeKind === "rice" || menu.largeKind === "noodle" || menu.largeKind === "none") {
-    return { ...menu, allowLarge: menu.largeKind !== "none" };
+    base = { ...menu, allowLarge: menu.largeKind !== "none" };
+  } else if (NOODLE_NAME.test(menu.name || "")) {
+    base = { ...menu, allowLarge: true, largeKind: "noodle" };
+  } else if (menu.allowLarge) {
+    base = { ...menu, largeKind: "rice" };
+  } else {
+    base = { ...menu, allowLarge: false, largeKind: "none" };
   }
-  if (NOODLE_NAME.test(menu.name || "")) {
-    return { ...menu, allowLarge: true, largeKind: "noodle" };
-  }
-  if (menu.allowLarge) return { ...menu, largeKind: "rice" };
-  return { ...menu, allowLarge: false, largeKind: "none" };
+  return { ...base, defaultStock };
 }
 
 function normalizeOrder(order) {
@@ -301,15 +320,23 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
-    const menus = (Array.isArray(parsed.menus) ? parsed.menus : defaultState().menus).map(normalizeMenu);
+    const legacyMenus = Array.isArray(parsed.menuMaster)
+      ? parsed.menuMaster
+      : (Array.isArray(parsed.menus) ? parsed.menus : defaultMenuMaster());
+    const menuMaster = legacyMenus.map(normalizeMenu);
     const orders = (Array.isArray(parsed.orders) ? parsed.orders : []).map(normalizeOrder);
     const base = defaultState();
+    const dailyMenus = parsed.dailyMenus && typeof parsed.dailyMenus === "object" && Object.keys(parsed.dailyMenus).length
+      ? parsed.dailyMenus
+      : { [todayKey()]: createBoardFromMasters(menuMaster, todayKey(), { publish: true }) };
     return {
       ...base,
       ...parsed,
       noodleLargePrice: Number.isFinite(parsed.noodleLargePrice) ? parsed.noodleLargePrice : 100,
       cart: Array.isArray(parsed.cart) ? parsed.cart : [],
-      menus,
+      menuMaster,
+      dailyMenus,
+      cartDate: typeof parsed.cartDate === "string" ? parsed.cartDate : todayKey(),
       orders,
       orderNumberMin: Number.isFinite(Number(parsed.orderNumberMin))
         ? Math.max(1, Math.floor(Number(parsed.orderNumberMin)))
@@ -328,11 +355,288 @@ function loadState() {
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const payload = { ...state };
+  delete payload.menus;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+}
+
+function yesterdayKey(d = new Date()) {
+  const copy = new Date(d);
+  copy.setDate(copy.getDate() - 1);
+  return todayKey(copy);
+}
+
+function normalizeDailyItem(item, master) {
+  const base = master || menuById(item.menuId);
+  const largeKind = item.largeKind || largeKindOf(base) || "none";
+  return {
+    menuId: item.menuId,
+    name: item.name || base?.name || "品目",
+    price: Number.isFinite(Number(item.price)) ? Number(item.price) : (base?.price || 0),
+    stock: Math.max(0, Math.floor(Number(item.stock) || 0)),
+    lowAt: Math.max(0, Math.floor(Number(item.lowAt) || 5)),
+    largeKind,
+    sortOrder: Number.isFinite(Number(item.sortOrder)) ? Number(item.sortOrder) : 0,
+    visible: item.visible !== false,
+  };
+}
+
+function createBoardFromMasters(masters, date, { publish = false } = {}) {
+  return {
+    date,
+    publishedAt: publish ? new Date().toISOString() : null,
+    items: masters.map((menu, index) => normalizeDailyItem({
+      menuId: menu.id,
+      name: menu.name,
+      price: menu.price,
+      stock: Number.isFinite(menu.defaultStock) ? menu.defaultStock : (menu.stock ?? 10),
+      lowAt: menu.lowAt,
+      largeKind: largeKindOf(menu),
+      sortOrder: index,
+      visible: true,
+    }, menu)),
+  };
+}
+
+function cloneBoardItems(items) {
+  return items.map((item, index) => normalizeDailyItem({
+    ...item,
+    sortOrder: index,
+  }, menuById(item.menuId)));
+}
+
+function ensureTodayBoard() {
+  const key = todayKey();
+  if (!state.dailyMenus[key]) {
+    const yKey = yesterdayKey();
+    if (state.dailyMenus[yKey]?.items?.length) {
+      state.dailyMenus[key] = {
+        date: key,
+        publishedAt: null,
+        items: cloneBoardItems(state.dailyMenus[yKey].items),
+      };
+    } else {
+      state.dailyMenus[key] = createBoardFromMasters(state.menuMaster, key, { publish: false });
+    }
+  }
+  return state.dailyMenus[key];
+}
+
+function todayBoard() {
+  return ensureTodayBoard();
+}
+
+function finalizeMenuState() {
+  if (!Array.isArray(state.menuMaster)) {
+    state.menuMaster = defaultMenuMaster().map(normalizeMenu);
+  }
+  if (!state.dailyMenus || typeof state.dailyMenus !== "object") {
+    state.dailyMenus = {};
+  }
+  if (Object.keys(state.dailyMenus).length === 0 && state.menuMaster.length) {
+    state.dailyMenus[todayKey()] = createBoardFromMasters(state.menuMaster, todayKey(), { publish: true });
+  }
+  ensureTodayBoard();
+  reconcileDayChange();
+}
+
+function reconcileDayChange() {
+  const key = todayKey();
+  ensureTodayBoard();
+  if (state.cartDate !== key) {
+    if (state.cart.length) {
+      state.cart = [];
+      dayChangeNotice = "日付が変わったため、注文内容をリセットしました";
+    }
+    state.cartDate = key;
+  }
+  state.cart = state.cart.filter((line) => {
+    const daily = dailyItemByMenuId(line.menuId);
+    return daily && daily.visible;
+  });
 }
 
 function menuById(id) {
-  return state.menus.find((item) => item.id === id);
+  return state.menuMaster.find((item) => item.id === id);
+}
+
+function dailyItemByMenuId(menuId) {
+  const board = todayBoard();
+  return board.items.find((item) => item.menuId === menuId);
+}
+
+function saleMenuById(menuId) {
+  const master = menuById(menuId);
+  const daily = dailyItemByMenuId(menuId);
+  if (!master || !daily || !daily.visible) return null;
+  return normalizeMenu({
+    ...master,
+    name: daily.name,
+    price: daily.price,
+    stock: daily.stock,
+    lowAt: daily.lowAt,
+    largeKind: daily.largeKind,
+  });
+}
+
+function visibleDailyItems() {
+  return todayBoard().items
+    .filter((item) => item.visible)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "ja"));
+}
+
+function isTodayMenuPublished() {
+  return Boolean(todayBoard().publishedAt);
+}
+
+function publishTodayMenu() {
+  const board = todayBoard();
+  board.publishedAt = new Date().toISOString();
+  saveState();
+  renderTodayMenuBanner();
+  renderManage();
+}
+
+function copyYesterdayMenuToToday() {
+  const yKey = yesterdayKey();
+  const source = state.dailyMenus[yKey];
+  const board = todayBoard();
+  if (!source?.items?.length) {
+    alert("昨日の献立が見つかりません。マスタから追加してください。");
+    return;
+  }
+  board.items = cloneBoardItems(source.items);
+  board.publishedAt = null;
+  saveState();
+  renderDailyBoard();
+  renderMenuGrid();
+  renderTodayMenuBanner();
+}
+
+function loadAllMastersIntoToday() {
+  const board = todayBoard();
+  const existing = new Map(board.items.map((item) => [item.menuId, item]));
+  board.items = state.menuMaster.map((master, index) => {
+    const prev = existing.get(master.id);
+    if (prev) return normalizeDailyItem({ ...prev, sortOrder: index }, master);
+    return normalizeDailyItem({
+      menuId: master.id,
+      name: master.name,
+      price: master.price,
+      stock: master.defaultStock ?? 10,
+      lowAt: master.lowAt,
+      largeKind: largeKindOf(master),
+      sortOrder: index,
+      visible: true,
+    }, master);
+  });
+  board.publishedAt = null;
+  saveState();
+  renderDailyBoard();
+  renderMenuGrid();
+  renderTodayMenuBanner();
+}
+
+function addMasterToTodayBoard(master, stock) {
+  const board = todayBoard();
+  const existing = dailyItemByMenuId(master.id);
+  if (existing) {
+    existing.visible = true;
+    return;
+  }
+  board.items.push(normalizeDailyItem({
+    menuId: master.id,
+    name: master.name,
+    price: master.price,
+    stock,
+    lowAt: master.lowAt,
+    largeKind: largeKindOf(master),
+    sortOrder: board.items.length,
+    visible: true,
+  }, master));
+}
+
+function moveDailyItem(menuId, delta) {
+  const board = todayBoard();
+  const items = board.items.sort((a, b) => a.sortOrder - b.sortOrder);
+  const index = items.findIndex((item) => item.menuId === menuId);
+  const target = index + delta;
+  if (index < 0 || target < 0 || target >= items.length) return;
+  const [row] = items.splice(index, 1);
+  items.splice(target, 0, row);
+  items.forEach((item, i) => { item.sortOrder = i; });
+  board.items = items;
+  board.publishedAt = null;
+  saveState();
+  renderDailyBoard();
+  renderMenuGrid();
+}
+
+function formatBoardDateLabel(key) {
+  const [y, m, d] = key.split("-");
+  return `${Number(m)}月${Number(d)}日`;
+}
+
+function renderTodayMenuBanner() {
+  const el = document.getElementById("todayMenuBanner");
+  if (!el) return;
+  const board = todayBoard();
+  const visibleCount = visibleDailyItems().length;
+  const published = isTodayMenuPublished();
+  if (visibleCount === 0) {
+    el.hidden = false;
+    el.className = "today-menu-banner is-warn";
+    el.innerHTML = `${formatBoardDateLabel(board.date)}のメニューがまだありません。<button type="button" class="text-btn today-menu-link" data-goto-menu>メニュー画面で設定</button>`;
+    return;
+  }
+  el.hidden = false;
+  el.className = published ? "today-menu-banner is-ok" : "today-menu-banner is-warn";
+  const pubText = published
+    ? "公開済み"
+    : "未公開（受付では出ますが、メニュー画面で「公開」を推奨）";
+  const extra = dayChangeNotice ? `<span class="today-menu-extra">${escapeHtml(dayChangeNotice)}</span>` : "";
+  el.innerHTML = `
+    <span><strong>${formatBoardDateLabel(board.date)}のメニュー</strong> ／ ${visibleCount}品 ／ ${pubText}</span>
+    ${extra}
+    <button type="button" class="secondary-btn today-menu-banner-btn" data-goto-menu>献立を編集</button>
+  `;
+  if (dayChangeNotice) dayChangeNotice = null;
+}
+
+function renderDailyBoard() {
+  const status = document.getElementById("dailyBoardStatus");
+  const list = document.getElementById("dailyBoardList");
+  if (!status || !list) return;
+  const board = todayBoard();
+  const pub = board.publishedAt;
+  const pubLabel = pub ? (() => {
+    const d = new Date(pub);
+    return Number.isNaN(d.getTime()) ? "公開済み" : `公開済み ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  })() : "";
+  status.textContent = pub
+    ? `${formatBoardDateLabel(board.date)}・${pubLabel}`
+    : `${formatBoardDateLabel(board.date)}・未公開です。並びと在庫を確認して「公開」を押してください`;
+  const rows = [...board.items].sort((a, b) => a.sortOrder - b.sortOrder);
+  list.innerHTML = rows.length ? rows.map((item) => `
+    <div class="daily-board-item ${item.visible ? "" : "is-hidden-item"}" data-daily-id="${item.menuId}">
+      <div class="daily-board-main">
+        <label class="daily-visible-toggle">
+          <input type="checkbox" data-daily-visible="${item.menuId}" ${item.visible ? "checked" : ""} />
+          <strong>${escapeHtml(item.name)}</strong>
+        </label>
+        <div class="daily-board-fields">
+          <label>価格<input type="number" min="0" step="10" data-daily-price="${item.menuId}" value="${item.price}" /></label>
+          <label>在庫<input type="number" min="0" step="1" data-daily-stock="${item.menuId}" value="${item.stock}" /></label>
+        </div>
+      </div>
+      <div class="daily-board-actions">
+        <button type="button" class="secondary-btn" data-daily-up="${item.menuId}">↑</button>
+        <button type="button" class="secondary-btn" data-daily-down="${item.menuId}">↓</button>
+        <button type="button" class="secondary-btn" data-daily-restock="${item.menuId}" data-amount="5">+5</button>
+        <button type="button" class="danger-btn" data-daily-remove="${item.menuId}">今日は出さない</button>
+      </div>
+    </div>
+  `).join("") : `<p class="empty">今日の献立が空です。「昨日をコピー」または「マスタをすべて載せる」を使ってください。</p>`;
 }
 
 function cartCount(menuId) {
@@ -357,7 +661,7 @@ function largeLabel(menu) {
 }
 
 function lineUnit(line) {
-  const menu = menuById(line.menuId);
+  const menu = saleMenuById(line.menuId);
   if (!menu) return 0;
   return menu.price + (line.large ? largeExtra(menu) : 0);
 }
@@ -473,10 +777,12 @@ function switchView(name) {
     stopKitchenPolling();
   }
   if (name === "sales") renderSalesChart();
+  if (name === "menu") renderDailyBoard();
 }
 
 function reloadStateFromStorage() {
   state = loadState();
+  finalizeMenuState();
 }
 
 function startKitchenPolling() {
@@ -542,8 +848,10 @@ function isMobileOrderLayout() {
 function renderMenuGrid() {
   const grid = document.getElementById("menuGrid");
   const empty = document.getElementById("menuSearchEmpty");
-  const filtered = state.menus.filter(menuMatchesSearch);
-  grid.innerHTML = filtered.map((menu) => {
+  const filtered = visibleDailyItems().filter((item) => menuMatchesSearch({ name: item.name }));
+  grid.innerHTML = filtered.map((item) => {
+    const menu = saleMenuById(item.menuId);
+    if (!menu) return "";
     const remain = Math.max(0, menu.stock - cartCount(menu.id));
     const disabled = remain <= 0;
     return `
@@ -579,14 +887,14 @@ function renderCart() {
     if (!state.cart.length) {
       summary.textContent = "";
     } else {
-      const names = state.cart.map((line) => menuById(line.menuId)?.name).filter(Boolean);
+      const names = state.cart.map((line) => saleMenuById(line.menuId)?.name).filter(Boolean);
       const first = names[0] || "注文";
       summary.textContent = names.length > 1 ? `${first} ほか${names.length - 1}品` : first;
     }
   }
 
   list.innerHTML = state.cart.map((line, index) => {
-    const menu = menuById(line.menuId);
+    const menu = saleMenuById(line.menuId);
     if (!menu) return "";
     return `
       <li class="cart-item">
@@ -622,38 +930,43 @@ function renderManage() {
   document.getElementById("largePriceInput").value = state.largePrice;
   document.getElementById("noodleLargePriceInput").value = state.noodleLargePrice;
   renderOrderNumberSettings();
-  document.getElementById("manageList").innerHTML = state.menus.map((menu) => `
+  renderDailyBoard();
+  document.getElementById("manageList").innerHTML = state.menuMaster.map((menu) => `
     <div class="manage-item">
       <div class="manage-row">
         <div>
           <strong>${escapeHtml(menu.name)}</strong>
-          <div class="manage-meta">${yen(menu.price)} ／ 在庫${menu.stock}個 ／ ${largeKindText(menu)}</div>
+          <div class="manage-meta">標準${yen(menu.price)} ／ ${largeKindText(menu)}</div>
         </div>
         <div class="manage-actions">
           <button type="button" class="secondary-btn" data-edit="${menu.id}">編集</button>
           <button type="button" class="danger-btn" data-delete="${menu.id}">削除</button>
+          <button type="button" class="secondary-btn" data-add-today="${menu.id}">今日に載せる</button>
         </div>
       </div>
-      <div class="restock-row">
-        <span>補充</span>
-        <button type="button" data-restock="${menu.id}" data-amount="1">+1</button>
-        <button type="button" data-restock="${menu.id}" data-amount="5">+5</button>
-        <button type="button" data-restock="${menu.id}" data-amount="10">+10</button>
-        <input type="number" min="1" step="1" class="restock-input" data-restock-input="${menu.id}" placeholder="数" inputmode="numeric" />
-        <button type="button" class="secondary-btn" data-restock-apply="${menu.id}">足す</button>
-      </div>
     </div>
-  `).join("") || `<p class="empty">メニューがありません</p>`;
+  `).join("") || `<p class="empty">マスタに品目がありません</p>`;
 }
 
-function restockMenu(menuId, amount) {
-  const menu = menuById(menuId);
+function restockDailyMenu(menuId, amount) {
+  const item = dailyItemByMenuId(menuId);
   const add = Math.floor(Number(amount));
-  if (!menu || add <= 0) return;
-  menu.stock += add;
+  if (!item || add <= 0) return;
+  item.stock += add;
   saveState();
   renderMenuGrid();
-  renderManage();
+  renderDailyBoard();
+}
+
+function applyDailyFieldFromUi(menuId, field, rawValue) {
+  const item = dailyItemByMenuId(menuId);
+  if (!item) return;
+  if (field === "price") item.price = Math.max(0, Number(rawValue) || 0);
+  if (field === "stock") item.stock = Math.max(0, Math.floor(Number(rawValue) || 0));
+  todayBoard().publishedAt = null;
+  saveState();
+  renderMenuGrid();
+  renderTodayMenuBanner();
 }
 
 function salesTotalsMap(period) {
@@ -1034,7 +1347,9 @@ function undoKitchenAction() {
 }
 
 function renderAll() {
+  finalizeMenuState();
   renderToday();
+  renderTodayMenuBanner();
   renderMenuGrid();
   renderCart();
   renderManage();
@@ -1044,7 +1359,7 @@ function renderAll() {
 }
 
 function addToCart(menuId) {
-  const menu = menuById(menuId);
+  const menu = saleMenuById(menuId);
   if (!menu) return;
   if (menu.stock - cartCount(menuId) <= 0) return;
   const existing = state.cart.find((line) => line.menuId === menuId && !line.large);
@@ -1059,7 +1374,7 @@ function addToCart(menuId) {
 function changeQty(index, delta) {
   const line = state.cart[index];
   if (!line) return;
-  const menu = menuById(line.menuId);
+  const menu = saleMenuById(line.menuId);
   if (delta > 0 && menu && menu.stock - cartCount(line.menuId) <= 0) return;
   line.qty += delta;
   if (line.qty <= 0) state.cart.splice(index, 1);
@@ -1186,7 +1501,7 @@ function submitOrder() {
   if (pay.cash && received < total) return;
 
   for (const line of state.cart) {
-    const menu = menuById(line.menuId);
+    const menu = saleMenuById(line.menuId);
     if (!menu || menu.stock < line.qty) {
       alert("在庫が足りない品があります");
       return;
@@ -1195,8 +1510,9 @@ function submitOrder() {
 
   const stamp = Date.now();
   const items = state.cart.map((line, index) => {
-    const menu = menuById(line.menuId);
-    menu.stock -= line.qty;
+    const menu = saleMenuById(line.menuId);
+    const daily = dailyItemByMenuId(line.menuId);
+    if (daily) daily.stock -= line.qty;
     return {
       lineId: `l${stamp}-${index}`,
       menuId: menu.id,
@@ -1527,10 +1843,11 @@ document.getElementById("monthSalesBtn").addEventListener("click", showMonthSale
 document.getElementById("menuForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const id = document.getElementById("editId").value;
+  const initialStock = Number(document.getElementById("itemStock").value);
   const payload = {
     name: document.getElementById("itemName").value.trim(),
     price: Number(document.getElementById("itemPrice").value),
-    stock: Number(document.getElementById("itemStock").value),
+    defaultStock: initialStock,
     lowAt: Number(document.getElementById("itemLow").value),
     largeKind: document.getElementById("itemLargeKind").value,
     allowLarge: document.getElementById("itemLargeKind").value !== "none",
@@ -1539,8 +1856,16 @@ document.getElementById("menuForm").addEventListener("submit", (event) => {
   if (id) {
     const menu = menuById(id);
     Object.assign(menu, payload);
+    const daily = dailyItemByMenuId(id);
+    if (daily) {
+      daily.name = payload.name;
+      daily.largeKind = payload.largeKind;
+    }
   } else {
-    state.menus.push({ id: `m${Date.now()}`, ...payload });
+    const menu = normalizeMenu({ id: `m${Date.now()}`, ...payload });
+    state.menuMaster.push(menu);
+    addMasterToTodayBoard(menu, Math.max(0, initialStock));
+    todayBoard().publishedAt = null;
   }
   saveState();
   resetForm();
@@ -1552,17 +1877,15 @@ document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
 document.getElementById("manageList").addEventListener("click", (event) => {
   const editBtn = event.target.closest("[data-edit]");
   const deleteBtn = event.target.closest("[data-delete]");
-  const restockBtn = event.target.closest("[data-restock]");
-  const restockApplyBtn = event.target.closest("[data-restock-apply]");
-  if (restockBtn) {
-    restockMenu(restockBtn.dataset.restock, Number(restockBtn.dataset.amount));
-    return;
-  }
-  if (restockApplyBtn) {
-    const input = document.querySelector(`[data-restock-input="${restockApplyBtn.dataset.restockApply}"]`);
-    const amount = input ? input.value : 0;
-    restockMenu(restockApplyBtn.dataset.restockApply, amount);
-    if (input) input.value = "";
+  const addTodayBtn = event.target.closest("[data-add-today]");
+  if (addTodayBtn) {
+    const menu = menuById(addTodayBtn.dataset.addToday);
+    if (menu) {
+      addMasterToTodayBoard(menu, menu.defaultStock ?? 10);
+      todayBoard().publishedAt = null;
+      saveState();
+      renderAll();
+    }
     return;
   }
   if (editBtn) {
@@ -1570,18 +1893,75 @@ document.getElementById("manageList").addEventListener("click", (event) => {
     document.getElementById("editId").value = menu.id;
     document.getElementById("itemName").value = menu.name;
     document.getElementById("itemPrice").value = menu.price;
-    document.getElementById("itemStock").value = menu.stock;
+    document.getElementById("itemStock").value = menu.defaultStock ?? 10;
     document.getElementById("itemLow").value = menu.lowAt;
     document.getElementById("itemLargeKind").value = largeKindOf(menu);
     document.getElementById("saveMenuBtn").textContent = "変更を保存";
     document.getElementById("cancelEditBtn").hidden = false;
     switchView("menu");
   }
-  if (deleteBtn && confirm("このメニューを削除しますか？")) {
-    state.menus = state.menus.filter((menu) => menu.id !== deleteBtn.dataset.delete);
-    state.cart = state.cart.filter((line) => line.menuId !== deleteBtn.dataset.delete);
+  if (deleteBtn && confirm("品目マスタから削除しますか？（過去の売上データはそのまま残ります）")) {
+    const id = deleteBtn.dataset.delete;
+    state.menuMaster = state.menuMaster.filter((menu) => menu.id !== id);
+    const board = todayBoard();
+    board.items = board.items.filter((item) => item.menuId !== id);
+    state.cart = state.cart.filter((line) => line.menuId !== id);
     saveState();
     renderAll();
+  }
+});
+
+const dailyBoardList = document.getElementById("dailyBoardList");
+if (dailyBoardList) {
+  dailyBoardList.addEventListener("click", (event) => {
+    const up = event.target.closest("[data-daily-up]");
+    const down = event.target.closest("[data-daily-down]");
+    const restock = event.target.closest("[data-daily-restock]");
+    const remove = event.target.closest("[data-daily-remove]");
+    if (up) moveDailyItem(up.dataset.dailyUp, -1);
+    if (down) moveDailyItem(down.dataset.dailyDown, 1);
+    if (restock) restockDailyMenu(restock.dataset.dailyRestock, Number(restock.dataset.amount));
+    if (remove) {
+      const item = dailyItemByMenuId(remove.dataset.dailyRemove);
+      if (item) {
+        item.visible = false;
+        todayBoard().publishedAt = null;
+        saveState();
+        renderDailyBoard();
+        renderMenuGrid();
+        renderTodayMenuBanner();
+      }
+    }
+  });
+  dailyBoardList.addEventListener("change", (event) => {
+    const visible = event.target.closest("[data-daily-visible]");
+    const price = event.target.closest("[data-daily-price]");
+    const stock = event.target.closest("[data-daily-stock]");
+    if (visible) {
+      const item = dailyItemByMenuId(visible.dataset.dailyVisible);
+      if (item) {
+        item.visible = visible.checked;
+        todayBoard().publishedAt = null;
+        saveState();
+        renderMenuGrid();
+        renderDailyBoard();
+        renderTodayMenuBanner();
+      }
+    }
+    if (price) applyDailyFieldFromUi(price.dataset.dailyPrice, "price", price.value);
+    if (stock) applyDailyFieldFromUi(stock.dataset.dailyStock, "stock", stock.value);
+  });
+}
+
+document.getElementById("copyYesterdayBtn")?.addEventListener("click", copyYesterdayMenuToToday);
+document.getElementById("publishTodayMenuBtn")?.addEventListener("click", publishTodayMenu);
+document.getElementById("loadAllMastersBtn")?.addEventListener("click", loadAllMastersIntoToday);
+
+document.addEventListener("click", (event) => {
+  const goto = event.target.closest("[data-goto-menu]");
+  if (goto) {
+    switchView("menu");
+    document.getElementById("view-menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 });
 
