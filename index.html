@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=24" />
+  <link rel="stylesheet" href="app.css?v=25" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -96,6 +96,7 @@
     </section>
 
     <section id="view-kitchen" class="view">
+      <button type="button" class="view-back-btn" data-goto-view="order">← 受付へ戻る</button>
       <div class="pane-head kitchen-head">
         <div>
           <h1>厨房</h1>
@@ -141,6 +142,7 @@
     </section>
 
     <section id="view-sales" class="view">
+      <button type="button" class="view-back-btn" data-goto-view="order">← 受付へ戻る</button>
       <div class="pane-head">
         <h1>売上</h1>
         <p>日別・月別・年別を棒グラフで確認できます（月別・年別は前年と並べて比較）</p>
@@ -161,6 +163,7 @@
     </section>
 
     <section id="view-menu" class="view">
+      <button type="button" class="view-back-btn" data-goto-view="order">← 受付へ戻る</button>
       <div class="pane-head">
         <h1>献立の管理</h1>
         <p>毎朝ここで今日の品を整えて公開します（受付タブとは別画面です）</p>
@@ -222,14 +225,16 @@
   </main>
 
   <div id="payModal" class="modal" hidden>
-    <div class="pay-card">
-      <div class="pay-head">
-        <h2>会計</h2>
+    <div class="pay-card" role="dialog" aria-labelledby="payTitle">
+      <div class="pay-toolbar">
+        <button type="button" class="secondary-btn js-close-pay">← 戻る</button>
+        <h2 id="payTitle">会計</h2>
       </div>
-      <button type="button" id="closePayBtn" class="secondary-btn pay-back-order-btn">注文を直す（メニューに戻る）</button>
+      <div class="pay-card-body">
       <p class="pay-total-label">合計</p>
       <strong id="payTotal" class="pay-total">¥0</strong>
       <div id="payMethods" class="pay-methods"></div>
+      <button type="button" id="changePayMethodBtn" class="secondary-btn pay-change-method" hidden>支払いを選び直す</button>
 
       <div id="cashPanel" hidden>
         <div class="cash-display">
@@ -262,8 +267,11 @@
       <div id="cashlessPanel" hidden>
         <p id="cashlessText" class="cashless-text"></p>
       </div>
-
-      <button type="button" id="confirmPayBtn" class="primary-btn" disabled>支払い方法を選んでください</button>
+      </div>
+      <div class="pay-footer">
+        <button type="button" class="secondary-btn js-close-pay pay-footer-back">戻る</button>
+        <button type="button" id="confirmPayBtn" class="primary-btn pay-footer-confirm" disabled>支払い方法を選んでください</button>
+      </div>
     </div>
   </div>
 
@@ -290,6 +298,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=24"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

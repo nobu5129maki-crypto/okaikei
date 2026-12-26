@@ -1571,10 +1571,26 @@ function cashReceived() {
 }
 
 function closeCheckoutToOrder() {
-  document.getElementById("payModal").hidden = true;
+  const modal = document.getElementById("payModal");
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  checkout = { method: "", cashInput: "" };
   const target = document.getElementById("menuSearch") || document.getElementById("menuGrid");
   if (target && typeof target.scrollIntoView === "function") {
     target.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function clearCheckoutPaymentMethod() {
+  checkout.method = "";
+  checkout.cashInput = "";
+  renderCheckout();
+}
+
+function goToView(viewName) {
+  switchView(viewName);
+  if (viewName === "order") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 }
 
@@ -1602,8 +1618,10 @@ function renderCheckout() {
   const cashPanel = document.getElementById("cashPanel");
   const cashlessPanel = document.getElementById("cashlessPanel");
   const confirmBtn = document.getElementById("confirmPayBtn");
+  const changePayBtn = document.getElementById("changePayMethodBtn");
   cashPanel.hidden = !(pay && pay.cash);
   cashlessPanel.hidden = !(pay && !pay.cash);
+  if (changePayBtn) changePayBtn.hidden = !pay;
 
   if (!pay) {
     confirmBtn.disabled = true;
@@ -1931,7 +1949,35 @@ document.getElementById("clearCartBtn").addEventListener("click", () => {
 });
 
 document.getElementById("submitOrderBtn").addEventListener("click", openCheckout);
-document.getElementById("closePayBtn").addEventListener("click", closeCheckoutToOrder);
+document.querySelectorAll(".js-close-pay").forEach((btn) => {
+  btn.addEventListener("click", closeCheckoutToOrder);
+});
+const payModalEl = document.getElementById("payModal");
+if (payModalEl) {
+  payModalEl.addEventListener("click", (event) => {
+    if (event.target === payModalEl) closeCheckoutToOrder();
+  });
+}
+document.getElementById("changePayMethodBtn")?.addEventListener("click", clearCheckoutPaymentMethod);
+document.querySelectorAll("[data-goto-view]").forEach((btn) => {
+  btn.addEventListener("click", () => goToView(btn.dataset.gotoView));
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const payModal = document.getElementById("payModal");
+  const orderModal = document.getElementById("orderModal");
+  const installModal = document.getElementById("installHelpModal");
+  if (payModal && !payModal.hidden) {
+    closeCheckoutToOrder();
+    return;
+  }
+  if (orderModal && !orderModal.hidden) {
+    orderModal.hidden = true;
+    goToOrderTab("受付に戻りました");
+    return;
+  }
+  if (installModal && !installModal.hidden) installModal.hidden = true;
+});
 
 const menuSearchEl = document.getElementById("menuSearch");
 if (menuSearchEl) {
