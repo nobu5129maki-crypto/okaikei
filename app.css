@@ -549,15 +549,16 @@ main { padding: 16px; }
 .sales-detail-lead strong { color: var(--ink); font-size: 1.2rem; }
 .sales-pie-panel {
   margin-bottom: 14px;
-  padding: 10px 8px 12px;
+  padding: 10px 10px 12px;
   border-radius: 16px;
   border: 1px solid var(--line);
   background: #fff;
+  overflow: hidden;
 }
 .sales-pie-svg {
   display: block;
   width: 100%;
-  max-width: 420px;
+  max-width: 100%;
   margin: 0 auto;
   height: auto;
 }
@@ -579,6 +580,12 @@ main { padding: 16px; }
   font-size: 10px;
   font-weight: 800;
   fill: var(--muted);
+}
+.sales-pie-txt-dense {
+  font-size: 9.5px;
+}
+.sales-pie-txt-out-pct.sales-pie-txt-dense {
+  font-size: 9px;
 }
 .sales-pie-center-hole {
   fill: #fffdf8;

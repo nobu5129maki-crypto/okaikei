@@ -1809,14 +1809,13 @@ function layoutPieCallouts(slices, cx, cy, rOut) {
 }
 
 function renderSalesPieChart(rows, grandTotal) {
-  const cx = 240;
-  const cy = 240;
-  const rOut = 82;
-  const rIn = 48;
-  const horiz = 8;
-  const radial = 16;
-  const hxRight = cx + rOut + 54;
-  const hxLeft = cx - rOut - 54;
+  const cx = 250;
+  const cy = 250;
+  const rOut = 78;
+  const rIn = 46;
+  const horiz = 4;
+  const radial = 14;
+  const elbowX = 36;
   let cursor = -90;
 
   const sliceParts = [];
@@ -1846,17 +1845,48 @@ function renderSalesPieChart(rows, grandTotal) {
   });
 
   const { callouts, chartOnlyCount } = layoutPieCallouts(sliceMeta, cx, cy, rOut);
+  const labelMax = callouts.length > 12 ? 7 : callouts.length > 8 ? 9 : 12;
+  callouts.forEach((item) => {
+    item.short = salesPieShortLabel(item.row.label, labelMax);
+  });
+
+  const hxRight = cx + rOut + elbowX;
+  const hxLeft = cx - rOut - elbowX;
+  const pad = 14;
+  const charW = callouts.length > 10 ? 8.6 : 10;
+  let viewLeft = cx - rOut - pad;
+  let viewRight = cx + rOut + pad;
+  let viewTop = cy - rOut - pad;
+  let viewBottom = cy + rOut + pad;
+
+  callouts.forEach((item) => {
+    const hx = item.onRight ? hxRight : hxLeft;
+    const tx = item.onRight ? hx + horiz : hx - horiz;
+    const estW = Math.max(item.short.length, item.pctText.length) * charW;
+    if (item.onRight) viewRight = Math.max(viewRight, tx + estW);
+    else viewLeft = Math.min(viewLeft, tx - estW);
+    viewTop = Math.min(viewTop, item.y - 24);
+    viewBottom = Math.max(viewBottom, item.y + 18);
+  });
+  viewLeft -= pad;
+  viewRight += pad;
+  viewTop -= pad;
+  viewBottom += pad;
+  const viewWidth = Math.max(320, viewRight - viewLeft);
+  const viewHeight = Math.max(280, viewBottom - viewTop);
+
   const labelParts = callouts.map((item) => {
     const elbow = salesPiePolar(cx, cy, rOut + radial, item.mid);
     const onRight = item.onRight;
     const hx = onRight ? hxRight : hxLeft;
     const tx = onRight ? hx + horiz : hx - horiz;
     const ty = item.y.toFixed(1);
+    const denseClass = callouts.length > 10 ? " sales-pie-txt-dense" : "";
     return `
       <polyline class="sales-pie-leader" points="${item.edge.x.toFixed(1)},${item.edge.y.toFixed(1)} ${elbow.x.toFixed(1)},${elbow.y.toFixed(1)} ${hx.toFixed(1)},${ty}"/>
-      <text class="sales-pie-txt-out" x="${tx.toFixed(1)}" y="${ty}" text-anchor="${onRight ? "start" : "end"}">
+      <text class="sales-pie-txt-out${denseClass}" x="${tx.toFixed(1)}" y="${ty}" text-anchor="${onRight ? "start" : "end"}">
         <tspan dy="-0.2em">${escapeHtml(item.short)}</tspan>
-        <tspan x="${tx.toFixed(1)}" dy="1.15em" class="sales-pie-txt-out-pct">${escapeHtml(item.pctText)}</tspan>
+        <tspan x="${tx.toFixed(1)}" dy="1.15em" class="sales-pie-txt-out-pct${denseClass}">${escapeHtml(item.pctText)}</tspan>
       </text>
     `;
   });
@@ -1870,19 +1900,12 @@ function renderSalesPieChart(rows, grandTotal) {
     ? `<p class="sales-pie-footnote">※ 割合の極めて小さい${chartOnlyCount}件は円外ラベルを省略し、下の一覧で確認できます。</p>`
     : "";
 
-  let viewTop = cy - rOut - 36;
-  let viewBottom = cy + rOut + 36;
-  callouts.forEach((item) => {
-    viewTop = Math.min(viewTop, item.y - 22);
-    viewBottom = Math.max(viewBottom, item.y + 22);
-  });
-  const viewHeight = Math.max(460, viewBottom - viewTop + 24);
-
   return `
     <div class="sales-pie-panel">
       <svg
         class="sales-pie-svg"
-        viewBox="0 ${viewTop.toFixed(0)} 480 ${viewHeight.toFixed(0)}"
+        viewBox="${viewLeft.toFixed(1)} ${viewTop.toFixed(1)} ${viewWidth.toFixed(1)} ${viewHeight.toFixed(1)}"
+        preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label="売上割合の円グラフ。${escapeHtml(ariaSummary)}${more}"
       >
