@@ -1749,6 +1749,67 @@ function formatSalesSharePercent(amount, total) {
   return `${Math.round(pct)}%`;
 }
 
+const SALES_PIE_COLORS = [
+  "#f08b7f",
+  "#e8b84a",
+  "#6b8cae",
+  "#7dba8a",
+  "#b48ad4",
+  "#e9967a",
+  "#5dade2",
+  "#c9a227",
+  "#94a3b8",
+  "#f4a6b8",
+];
+
+function salesPieGradient(rows, grandTotal) {
+  if (rows.length === 1) return `${SALES_PIE_COLORS[0]} 0% 100%`;
+  let acc = 0;
+  return rows.map((row, index) => {
+    const from = acc;
+    acc += (row.amount / grandTotal) * 100;
+    const to = index === rows.length - 1 ? 100 : acc;
+    const color = SALES_PIE_COLORS[index % SALES_PIE_COLORS.length];
+    return `${color} ${from}% ${to}%`;
+  }).join(", ");
+}
+
+function renderSalesPieChart(rows, grandTotal) {
+  const gradient = salesPieGradient(rows, grandTotal);
+  const ariaSummary = rows
+    .slice(0, 8)
+    .map((row) => `${row.label} ${formatSalesSharePercent(row.amount, grandTotal)}`)
+    .join("、");
+  const more = rows.length > 8 ? `、ほか${rows.length - 8}件` : "";
+  return `
+    <div class="sales-pie-panel">
+      <div
+        class="sales-pie-donut"
+        style="background:conic-gradient(from -90deg, ${gradient})"
+        role="img"
+        aria-label="売上割合の円グラフ。${escapeHtml(ariaSummary)}${more}"
+      >
+        <div class="sales-pie-hole">
+          <strong>合計</strong>
+          <span>${yen(grandTotal)}</span>
+        </div>
+      </div>
+      <ul class="sales-pie-legend">
+        ${rows.map((row, index) => {
+          const color = SALES_PIE_COLORS[index % SALES_PIE_COLORS.length];
+          return `
+            <li>
+              <span class="sales-pie-swatch" style="background:${color}"></span>
+              <span class="sales-pie-legend-name">${escapeHtml(row.label)}</span>
+              <span class="sales-pie-legend-pct">${formatSalesSharePercent(row.amount, grandTotal)}</span>
+            </li>
+          `;
+        }).join("")}
+      </ul>
+    </div>
+  `;
+}
+
 function renderRankedSalesList({ title, rows, emptyMessage, countUnit = "種類" }) {
   if (!rows.length) return `<p class="empty">${emptyMessage}</p>`;
   const grandTotal = rows.reduce((sum, row) => sum + row.amount, 0);
@@ -1756,12 +1817,15 @@ function renderRankedSalesList({ title, rows, emptyMessage, countUnit = "種類"
     <div class="sales-detail">
       <h3 class="sales-detail-title">${escapeHtml(title)}</h3>
       <p class="sales-detail-lead">今日の合計 <strong>${yen(grandTotal)}</strong>・${rows.length}${countUnit}</p>
+      ${renderSalesPieChart(rows, grandTotal)}
       <ol class="sales-rank-list">
-        ${rows.map((row, index) => `
+        ${rows.map((row, index) => {
+          const color = SALES_PIE_COLORS[index % SALES_PIE_COLORS.length];
+          return `
           <li class="sales-rank-item">
             <span class="sales-rank-num">${index + 1}</span>
             <div class="sales-rank-body">
-              <span class="sales-rank-name">${escapeHtml(row.label)}</span>
+              <span class="sales-rank-name"><span class="sales-rank-dot" style="background:${color}"></span>${escapeHtml(row.label)}</span>
               <span class="sales-rank-sub">${escapeHtml(row.sub)}</span>
             </div>
             <div class="sales-rank-figures">
@@ -1769,9 +1833,10 @@ function renderRankedSalesList({ title, rows, emptyMessage, countUnit = "種類"
               <span class="sales-rank-pct">合計の ${formatSalesSharePercent(row.amount, grandTotal)}</span>
             </div>
           </li>
-        `).join("")}
+        `;
+        }).join("")}
       </ol>
-      <p class="sales-rank-note">売上の多い順です。％は今日の合計に占める割合です。</p>
+      <p class="sales-rank-note">円グラフと一覧の色は対応しています。％は今日の合計に占める割合です。</p>
     </div>
   `;
 }
