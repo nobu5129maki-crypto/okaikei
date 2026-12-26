@@ -20,7 +20,7 @@ function New-RandomPassword([int]$Length = 12) {
   -join ((1..$Length) | ForEach-Object { $chars[(Get-Random -Maximum $chars.Length)] })
 }
 
-$loginId = "okai-" + (Get-Random -Maximum 9000 + 1000)
+$loginId = "okai-" + (Get-Random -Minimum 1000 -Maximum 10000)
 $plainPassword = New-RandomPassword 12
 
 $key = Join-Path $env:TEMP "okaikei-prov-$([Guid]::NewGuid().ToString('N')).key"
@@ -28,26 +28,20 @@ Copy-Item $KeySrc $key -Force
 icacls $key /inheritance:r | Out-Null
 icacls $key /grant:r "${env:USERNAME}:(R)" | Out-Null
 
-$phpHash = ""
-try {
-  $hashScript = "echo password_hash(" + "'" + $plainPassword.Replace("'", "\\'") + "'" + ", PASSWORD_DEFAULT);"
-  $phpHash = & ssh -i $key -p 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new $Remote "php -r `"$hashScript`""
-  if ($LASTEXITCODE -ne 0) { throw "hash failed" }
-  $phpHash = ($phpHash | Out-String).Trim()
-} finally {
-  if (Test-Path $key) { Remove-Item -Force $key -ErrorAction SilentlyContinue }
-}
+$passB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($plainPassword))
 
 $mergePhp = @'
 <?php
 $path = '/home/xs519923/config/okaikei-config.php';
 $instance = '__INSTANCE__';
+$plain = base64_decode('__PASSB64__');
 $newUser = array(
   'login_id' => '__LOGIN__',
-  'password_hash' => '__HASH__',
+  'password_hash' => password_hash($plain, PASSWORD_DEFAULT),
   'label' => '__LABEL__',
   'created_at' => date('Y-m-d'),
 );
+unset($plain);
 if (!is_dir(dirname($path))) mkdir(dirname($path), 0700, true);
 if (is_file($path)) {
   $cfg = require $path;
@@ -58,7 +52,7 @@ if (!isset($cfg['instances'][$instance]['users']) || !is_array($cfg['instances']
   $cfg['instances'][$instance]['users'] = array();
 }
 foreach ($cfg['instances'][$instance]['users'] as $u) {
-  if (is_array($u) && ($u['login_id'] ?? '') === $newUser['login_id']) {
+  if (is_array($u) && isset($u['login_id']) && $u['login_id'] === $newUser['login_id']) {
     fwrite(STDERR, "duplicate login_id\n");
     exit(2);
   }
@@ -70,7 +64,7 @@ chmod($path, 0600);
 echo "ok\n";
 '@
 
-$mergePhp = $mergePhp.Replace("__INSTANCE__", $InstanceFolder).Replace("__LOGIN__", $loginId).Replace("__HASH__", $phpHash).Replace("__LABEL__", $Label.Replace("'", "\\'"))
+$mergePhp = $mergePhp.Replace("__INSTANCE__", $InstanceFolder).Replace("__LOGIN__", $loginId).Replace("__PASSB64__", $passB64).Replace("__LABEL__", $Label.Replace("'", "\\'"))
 $localPhp = Join-Path $env:TEMP "okaikei-merge-config.php"
 Set-Content -Path $localPhp -Value $mergePhp -Encoding UTF8
 
@@ -81,7 +75,7 @@ icacls $key /grant:r "${env:USERNAME}:(R)" | Out-Null
 try {
   & scp -i $key -P 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new $localPhp "${Remote}:/tmp/okaikei-merge-config.php"
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-  & ssh -i $key -p 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new $Remote "php /tmp/okaikei-merge-config.php && rm -f /tmp/okaikei-merge-config.php"
+  & ssh -i $key -p 10022 -o BatchMode=yes -o StrictHostKeyChecking=accept-new $Remote "/usr/bin/php8.2 /tmp/okaikei-merge-config.php && rm -f /tmp/okaikei-merge-config.php"
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
   Remove-Item $localPhp -Force -ErrorAction SilentlyContinue
