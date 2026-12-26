@@ -308,9 +308,52 @@ main { padding: 16px; }
 .menu-card .name { display: block; font-weight: 800; margin-bottom: 8px; }
 .menu-card .price { display: block; font-size: 1.15rem; }
 .menu-card .stock { display: block; margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
-.menu-card.is-low { background: #fff4dc; border-color: #e0a24a; }
-.menu-card.is-critical { background: #fde8e4; border-color: #e86a5b; }
-.menu-card.is-out { background: #ece7de; }
+.menu-card.is-low {
+  background: #fff5f5;
+  border-color: #e53935;
+  box-shadow: 0 0 0 1px rgba(229, 57, 53, 0.18);
+}
+.menu-card.is-critical {
+  background: #ffe8e8;
+  border-color: #c62828;
+  box-shadow: 0 0 0 2px rgba(198, 40, 40, 0.22);
+}
+.menu-card.is-out { background: #ece7de; border-color: #cfc7bc; }
+.menu-card.is-low .stock-alert,
+.menu-card.is-critical .stock-alert {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #b71c1c;
+  margin-bottom: 4px;
+}
+.menu-card.is-critical .stock-alert { color: #c62828; }
+.menu-card .stock-qty {
+  display: inline-block;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.menu-card.is-low .stock-qty {
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #ffebee;
+  color: #c62828;
+  border: 1px solid #ef9a9a;
+}
+.menu-card.is-critical .stock-qty {
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: #c62828;
+  color: #fff;
+  border: 1px solid #b71c1c;
+}
+.menu-card .stock-qty.is-soldout {
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #8a8378;
+  color: #fff;
+}
 
 .ticket-pane, .sales-result, .menu-form, .manage-list, .daily-list {
   background: var(--card);

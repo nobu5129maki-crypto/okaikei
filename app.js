@@ -875,6 +875,20 @@ function stockClass(menu) {
   return "";
 }
 
+function stockDisplayHtml(menu, remain) {
+  if (remain <= 0) {
+    return `<span class="stock"><strong class="stock-qty is-soldout">売り切れ</strong></span>`;
+  }
+  const level = stockClass({ ...menu, stock: remain });
+  if (level === "is-critical") {
+    return `<span class="stock"><span class="stock-alert">まもなく品切れ</span><strong class="stock-qty">残り${remain}個</strong></span>`;
+  }
+  if (level === "is-low") {
+    return `<span class="stock"><span class="stock-alert">残りわずか</span><strong class="stock-qty">残り${remain}個</strong></span>`;
+  }
+  return `<span class="stock">残り${remain}個</span>`;
+}
+
 function viewTitle(name) {
   const map = { order: "受付", kitchen: "厨房", sales: "売上", menu: "献立" };
   return map[name] ? `おかいけい ${map[name]}` : "おかいけい";
@@ -978,7 +992,7 @@ function renderMenuGrid() {
       <button type="button" class="menu-card ${stockClass({ ...menu, stock: remain })}" data-add="${menu.id}" ${disabled ? "disabled" : ""}>
         <span class="name">${escapeHtml(menu.name)}</span>
         <span class="price">${yen(menu.price)}</span>
-        <span class="stock">${remain <= 0 ? "売り切れ" : `残り${remain}個`}</span>
+        ${stockDisplayHtml(menu, remain)}
       </button>
     `;
   }).join("");
