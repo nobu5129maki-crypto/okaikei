@@ -430,8 +430,12 @@ function todayBoard() {
 }
 
 function finalizeMenuState() {
-  if (!Array.isArray(state.menuMaster)) {
-    state.menuMaster = defaultMenuMaster().map(normalizeMenu);
+  if (!Array.isArray(state.menuMaster) || state.menuMaster.length === 0) {
+    if (Array.isArray(state.menus) && state.menus.length) {
+      state.menuMaster = state.menus.map(normalizeMenu);
+    } else if (!Array.isArray(state.menuMaster)) {
+      state.menuMaster = defaultMenuMaster().map(normalizeMenu);
+    }
   }
   if (!state.dailyMenus || typeof state.dailyMenus !== "object") {
     state.dailyMenus = {};
@@ -460,7 +464,36 @@ function reconcileDayChange() {
 }
 
 function menuById(id) {
-  return state.menuMaster.find((item) => item.id === id);
+  if (!id) return undefined;
+  if (Array.isArray(state.menuMaster)) {
+    const found = state.menuMaster.find((item) => item.id === id);
+    if (found) return found;
+  }
+  if (Array.isArray(state.menus)) {
+    return state.menus.find((item) => item.id === id);
+  }
+  return undefined;
+}
+
+function beginMasterEdit(menuId) {
+  const menu = menuById(menuId);
+  if (!menu) return;
+  document.getElementById("editId").value = menu.id;
+  document.getElementById("itemName").value = menu.name;
+  document.getElementById("itemPrice").value = menu.price;
+  document.getElementById("itemStock").value = menu.defaultStock ?? 10;
+  document.getElementById("itemLow").value = menu.lowAt;
+  document.getElementById("itemLargeKind").value = largeKindOf(menu);
+  document.getElementById("saveMenuBtn").textContent = "変更を保存";
+  document.getElementById("cancelEditBtn").hidden = false;
+  switchView("menu");
+  const form = document.getElementById("menuForm");
+  window.requestAnimationFrame(() => {
+    form?.scrollIntoView({ behavior: "smooth", block: "start" });
+    form?.classList.add("is-edit-focus");
+    window.setTimeout(() => form?.classList.remove("is-edit-focus"), 2200);
+    document.getElementById("itemName")?.focus({ preventScroll: true });
+  });
 }
 
 function dailyItemByMenuId(menuId) {
@@ -1054,7 +1087,8 @@ function renderManage() {
   document.getElementById("noodleLargePriceInput").value = state.noodleLargePrice;
   renderOrderNumberSettings();
   renderDailyBoard();
-  document.getElementById("manageList").innerHTML = state.menuMaster.map((menu) => `
+  const masters = Array.isArray(state.menuMaster) ? state.menuMaster : [];
+  document.getElementById("manageList").innerHTML = masters.map((menu) => `
     <div class="manage-item">
       <div class="manage-row">
         <div>
@@ -2022,16 +2056,8 @@ document.getElementById("manageList").addEventListener("click", (event) => {
     return;
   }
   if (editBtn) {
-    const menu = menuById(editBtn.dataset.edit);
-    document.getElementById("editId").value = menu.id;
-    document.getElementById("itemName").value = menu.name;
-    document.getElementById("itemPrice").value = menu.price;
-    document.getElementById("itemStock").value = menu.defaultStock ?? 10;
-    document.getElementById("itemLow").value = menu.lowAt;
-    document.getElementById("itemLargeKind").value = largeKindOf(menu);
-    document.getElementById("saveMenuBtn").textContent = "変更を保存";
-    document.getElementById("cancelEditBtn").hidden = false;
-    switchView("menu");
+    beginMasterEdit(editBtn.dataset.edit);
+    return;
   }
   if (deleteBtn && confirm("品目マスタから削除しますか？（過去の売上データはそのまま残ります）")) {
     const id = deleteBtn.dataset.delete;
