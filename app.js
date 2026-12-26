@@ -1755,6 +1755,33 @@ function submitOrder() {
   document.getElementById("orderModal").hidden = false;
 }
 
+function setSalesActionActive(action) {
+  document.querySelectorAll(".sales-action-btn").forEach((btn) => {
+    btn.classList.toggle("is-active", Boolean(action) && btn.dataset.salesAction === action);
+  });
+}
+
+function scrollToSalesBlock(element) {
+  if (!element || typeof element.scrollIntoView !== "function") return;
+  element.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function flashSalesBlock(element) {
+  if (!element) return;
+  element.classList.remove("is-scroll-flash");
+  requestAnimationFrame(() => {
+    element.classList.add("is-scroll-flash");
+    window.setTimeout(() => element.classList.remove("is-scroll-flash"), 1100);
+  });
+}
+
+function afterSalesDetailShown(action) {
+  setSalesActionActive(action);
+  const block = document.getElementById("salesResult");
+  flashSalesBlock(block);
+  scrollToSalesBlock(block);
+}
+
 function showTodayTotal() {
   const total = todayOrders().reduce((sum, order) => sum + order.total, 0);
   document.getElementById("salesResult").innerHTML = `
@@ -1762,6 +1789,7 @@ function showTodayTotal() {
     <div class="big-number">${yen(total)}</div>
     <p>${todayOrders().length}件の受注</p>
   `;
+  afterSalesDetailShown("today");
 }
 
 function showItemSales() {
@@ -1787,6 +1815,7 @@ function showItemSales() {
       <div class="manage-meta">${info.qty}個</div>
     `).join("")}
   ` : `<p class="empty">今日の品目別売上はまだありません</p>`;
+  afterSalesDetailShown("items");
 }
 
 function showPaySales() {
@@ -1809,6 +1838,7 @@ function showPaySales() {
       </div>
     `).join("")}
   ` : `<p class="empty">今日の支払いはまだありません</p>`;
+  afterSalesDetailShown("pay");
 }
 
 function showMonthSales() {
@@ -1816,6 +1846,10 @@ function showMonthSales() {
   renderSalesChart();
   switchView("sales");
   document.getElementById("salesResult").innerHTML = "";
+  setSalesActionActive("month");
+  const chart = document.getElementById("salesChartPanel");
+  flashSalesBlock(chart);
+  scrollToSalesBlock(chart);
 }
 
 function resetForm() {
@@ -2065,6 +2099,10 @@ document.querySelectorAll(".sales-period").forEach((btn) => {
     salesPeriod = btn.dataset.salesPeriod;
     renderSalesChart();
     document.getElementById("salesResult").innerHTML = "";
+    setSalesActionActive("");
+    const chart = document.getElementById("salesChartPanel");
+    flashSalesBlock(chart);
+    scrollToSalesBlock(chart);
   });
 });
 
