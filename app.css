@@ -570,15 +570,6 @@ main { padding: 16px; }
   stroke: #a8b0c8;
   stroke-width: 1.2;
 }
-.sales-pie-txt-inner {
-  font-size: 11px;
-  font-weight: 800;
-  fill: var(--ink);
-  paint-order: stroke;
-  stroke: #fffdf8;
-  stroke-width: 3px;
-  stroke-linejoin: round;
-}
 .sales-pie-txt-out {
   font-size: 11px;
   font-weight: 800;
