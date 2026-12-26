@@ -2530,6 +2530,37 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-updateInstallBanner();
+const AUTH_STORAGE_ID = "okaikei-auth-login-id";
+const AUTH_STORAGE_PASS = "okaikei-auth-password";
 
-renderAll();
+async function ensureAuthenticated() {
+  try {
+    const res = await fetch("./auth/me.php", { credentials: "same-origin" });
+    if (!res.ok) {
+      window.location.href = "login.html";
+      return false;
+    }
+    return true;
+  } catch {
+    window.location.href = "login.html";
+    return false;
+  }
+}
+
+document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+  try {
+    await fetch("./auth/logout.php", { credentials: "same-origin" });
+  } catch {
+    /* 続行 */
+  }
+  localStorage.removeItem(AUTH_STORAGE_ID);
+  localStorage.removeItem(AUTH_STORAGE_PASS);
+  window.location.href = "login.html";
+});
+
+(async () => {
+  const ok = await ensureAuthenticated();
+  if (!ok) return;
+  updateInstallBanner();
+  renderAll();
+})();

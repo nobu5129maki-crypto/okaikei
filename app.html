@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="おかいけい" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1b2454" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
+  <style>.view{display:none}.view.is-active{display:block}</style>
+  <link rel="stylesheet" href="auth/asset.php?file=app.css&amp;v=39" />
+  <title>おかいけい</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/okaikei-iphone-180.png" alt="" width="36" height="36" />
+      <div>
+        <strong>おかいけい</strong>
+        <span id="todayLabel"></span>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="画面切り替え">
+      <button type="button" class="tab is-active" data-view="order">受付</button>
+      <button type="button" class="tab tab-kitchen" data-view="kitchen">
+        厨房
+        <span id="kitchenBadge" class="tab-badge" hidden></span>
+      </button>
+      <button type="button" class="tab tab-sub" data-view="sales">売上</button>
+      <button type="button" class="tab tab-sub" data-view="menu">献立</button>
+    </nav>
+  </header>
+
+  <div id="installBanner" class="install-banner" hidden>
+    <div class="install-banner-text">
+      <strong>スマホにインストール</strong>
+      <p id="installBannerDesc">ホーム画面からアプリのように開けます</p>
+    </div>
+    <div class="install-banner-actions">
+      <button type="button" id="installAppBtn" class="primary-btn install-banner-btn" hidden>インストール</button>
+      <button type="button" id="installIosBtn" class="secondary-btn install-banner-btn" hidden>iPhoneの手順</button>
+      <button type="button" id="dismissInstallBtn" class="text-btn install-dismiss" aria-label="閉じる">×</button>
+    </div>
+  </div>
+
+  <main>
+    <section id="view-order" class="view is-active">
+      <div class="order-layout">
+        <div class="menu-pane">
+          <div id="todayMenuBanner" class="today-menu-banner" hidden></div>
+          <div class="pane-head menu-pane-head">
+            <h1>メニューをタップ</h1>
+            <p>今日の献立だけが表示されます。絞り込みで探しやすく</p>
+            <label class="menu-search">
+              <span class="visually-hidden">メニューを絞り込む</span>
+              <input type="search" id="menuSearch" placeholder="例：うどん、定食…" autocomplete="off" enterkeyhint="search" />
+            </label>
+          </div>
+          <div class="menu-grid-wrap">
+            <div id="menuGrid" class="menu-grid"></div>
+            <p id="menuSearchEmpty" class="empty menu-search-empty" hidden>該当するメニューがありません</p>
+          </div>
+        </div>
+
+        <div id="cartSheetBackdrop" class="cart-sheet-backdrop" hidden aria-hidden="true"></div>
+        <aside class="ticket-pane is-compact" id="ticketPane">
+          <div class="ticket-head">
+            <div class="ticket-head-main">
+              <h2>今回の注文</h2>
+              <p id="cartCompactSummary" class="cart-compact-summary"></p>
+            </div>
+            <div class="ticket-head-actions">
+              <button type="button" id="clearCartBtn" class="text-btn">全部消す</button>
+            </div>
+          </div>
+          <ul id="cartList" class="cart-list"></ul>
+          <p id="cartEmpty" class="empty">まだ品が選ばれていません</p>
+          <div class="ticket-foot">
+            <div class="ticket-foot-summary">
+              <p id="cartDockMeta" class="cart-dock-meta"></p>
+              <div class="total-row ticket-total-row">
+                <span>合計</span>
+                <strong id="cartTotal">¥0</strong>
+              </div>
+            </div>
+            <div class="ticket-foot-buttons">
+              <button type="button" id="cartToggleBtn" class="secondary-btn cart-toggle-btn" aria-expanded="false">詳細</button>
+              <button type="button" id="submitOrderBtn" class="primary-btn ticket-pay-btn" disabled>会計へ進む</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-kitchen" class="view">
+      <button type="button" class="view-back-btn" data-goto-view="order">← 受付へ戻る</button>
+      <div class="pane-head kitchen-head">
+        <div>
+          <h1>厨房</h1>
+          <p>「提供済み」で完了。新規受注は音でお知らせ（設定は1行の「音の設定」から）</p>
+        </div>
+        <button type="button" id="kitchenRefreshBtn" class="secondary-btn kitchen-refresh">更新</button>
+      </div>
+      <div class="kitchen-sound-wrap">
+        <button type="button" id="kitchenSoundToggleBtn" class="kitchen-sound-compact" aria-expanded="false" aria-controls="kitchenSoundPanel">
+          <span id="kitchenSoundCompactLabel">新規受注の音：ON（チャイム・75%）</span>
+          <span id="kitchenSoundToggleHint" class="kitchen-sound-toggle-hint">開く</span>
+        </button>
+        <div id="kitchenSoundPanel" class="kitchen-sound-panel" hidden>
+          <label class="kitchen-sound-toggle">
+            <input type="checkbox" id="kitchenSoundEnabled" checked />
+            <span>新規受注の音</span>
+          </label>
+          <label class="kitchen-sound-volume">
+            <span>音量</span>
+            <input type="range" id="kitchenSoundVolume" min="0" max="100" value="75" aria-valuemin="0" aria-valuemax="100" />
+            <strong id="kitchenSoundVolumeLabel">75%</strong>
+          </label>
+          <button type="button" id="kitchenSoundTestBtn" class="secondary-btn kitchen-sound-test">試聴</button>
+          <div id="kitchenSoundKinds" class="kitchen-sound-kinds" role="group" aria-label="音の種類">
+            <span class="kitchen-sound-kinds-label">音の種類</span>
+            <button type="button" class="kitchen-sound-kind is-active" data-kitchen-sound-kind="chime">チャイム</button>
+            <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="bell">ベル</button>
+            <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="ping">ピン</button>
+            <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="double">2回ベル</button>
+            <button type="button" class="kitchen-sound-kind" data-kitchen-sound-kind="retro">レトロ</button>
+          </div>
+          <button type="button" id="kitchenSoundCloseBtn" class="secondary-btn kitchen-sound-close">設定を閉じる</button>
+        </div>
+      </div>
+      <div class="kitchen-toolbar">
+        <button type="button" class="kitchen-filter is-active" data-kitchen-filter="pending">未提供だけ</button>
+        <button type="button" class="kitchen-filter" data-kitchen-filter="all">すべて</button>
+        <button type="button" id="kitchenUndoBtn" class="kitchen-undo-btn" disabled>直前の操作を取り消す</button>
+      </div>
+      <p id="kitchenNotice" class="kitchen-notice" hidden></p>
+      <p id="kitchenSummary" class="kitchen-summary"></p>
+      <div id="kitchenList" class="kitchen-list"></div>
+    </section>
+
+    <section id="view-sales" class="view">
+      <button type="button" class="view-back-btn" data-goto-view="order">← 受付へ戻る</button>
+      <div class="pane-head">
+        <h1>売上</h1>
+        <p>日別・月別・年別を棒グラフで確認できます（月別・年別は前年と並べて比較）</p>
+      </div>
+      <div class="sales-chart-toolbar">
+        <button type="button" class="sales-period is-active" data-sales-period="day">日別</button>
+        <button type="button" class="sales-period" data-sales-period="month">月別</button>
+        <button type="button" class="sales-period" data-sales-period="year">年別</button>
+      </div>
+      <div id="salesChartPanel" class="sales-result sales-chart-panel"></div>
+      <div class="sales-actions">
+        <button type="button" id="todayTotalBtn" class="secondary-btn sales-action-btn" data-sales-action="today">今日の累計売上</button>
+        <button type="button" id="itemSalesBtn" class="secondary-btn sales-action-btn" data-sales-action="items">今日の品目別売上</button>
+        <button type="button" id="paySalesBtn" class="secondary-btn sales-action-btn" data-sales-action="pay">今日の支払い方法別</button>
+      </div>
+      <div id="salesResult" class="sales-result"></div>
+    </section>
+
+    <section id="view-menu" class="view">
+      <div class="pane-head">
+        <h1>献立の管理</h1>
+        <p>毎朝ここで今日の品を整えて公開します（受付タブとは別画面です）</p>
+      </div>
+      <div class="daily-board-panel">
+        <h2 class="subhead">今日の献立</h2>
+        <p id="dailyBoardStatus" class="setting-note"></p>
+        <div class="daily-board-toolbar">
+          <button type="button" id="publishTodayMenuBtn" class="primary-btn">今日のメニューを公開</button>
+        </div>
+        <p id="dailyBoardNotice" class="daily-board-notice" hidden></p>
+        <div id="dailyBoardList" class="daily-board-list manage-list"></div>
+      </div>
+      <h2 class="subhead">品目マスタ（辞書）</h2>
+      <p class="setting-note">よく使う品名・標準価格を登録します。在庫は「今日の献立」で管理します。</p>
+      <form id="menuForm" class="menu-form">
+        <input type="hidden" id="editId" />
+        <label>品名<input id="itemName" required maxlength="30" placeholder="例: からあげ定食" /></label>
+        <label>標準価格<input id="itemPrice" type="number" min="0" step="10" required placeholder="850" /></label>
+        <label>初回の在庫（今日の献立に追加するとき）<input id="itemStock" type="number" min="0" step="1" required placeholder="10" /></label>
+        <label>残り僅かになり色を変える数<input id="itemLow" type="number" min="0" step="1" value="5" /></label>
+        <label>大盛り
+          <select id="itemLargeKind">
+            <option value="none">大盛りなし</option>
+            <option value="rice" selected>ごはん大盛り</option>
+            <option value="noodle">麺大盛り</option>
+          </select>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="primary-btn" id="saveMenuBtn">メニューを追加</button>
+          <button type="button" class="secondary-btn" id="cancelEditBtn" hidden>編集をやめる</button>
+        </div>
+      </form>
+      <label class="setting-row">ごはん大盛りの追加料金
+        <input id="largePriceInput" type="number" min="0" step="10" />
+      </label>
+      <label class="setting-row">麺大盛りの追加料金
+        <input id="noodleLargePriceInput" type="number" min="0" step="10" />
+      </label>
+      <h2 class="subhead">受注番号（番号札の使い方）</h2>
+      <p class="setting-note">これまでの挙動は「毎日1から」・上限なしでした。札を1～200枚などで回す場合は下を変更してください。</p>
+      <label class="setting-row setting-row-wide">番号の付け方
+        <select id="orderNumberMode">
+          <option value="daily">毎日1から（その日だけ連番）</option>
+          <option value="cycle">1～上限を回す（日をまたいで再利用）</option>
+        </select>
+      </label>
+      <label class="setting-row">いちばん小さい番号
+        <input id="orderNumberMin" type="number" min="1" max="999" step="1" inputmode="numeric" />
+      </label>
+      <label class="setting-row">いちばん大きい番号（0＝上限なし）
+        <input id="orderNumberMax" type="number" min="0" max="999" step="1" inputmode="numeric" />
+      </label>
+      <p id="orderNumberHint" class="setting-note"></p>
+      <button type="button" id="logoutBtn" class="secondary-btn manage-logout-btn">ログアウト</button>
+      <div class="master-list-panel">
+        <label class="master-search menu-search">
+          <span class="visually-hidden">品目マスタを絞り込む</span>
+          <input type="search" id="masterSearch" placeholder="品名で検索（例：定食、うどん）" autocomplete="off" enterkeyhint="search" />
+        </label>
+        <p id="masterListMeta" class="master-list-meta"></p>
+        <p id="masterListNotice" class="master-list-notice" hidden></p>
+        <div id="manageList" class="manage-list master-list-scroll"></div>
+        <p id="masterSearchEmpty" class="empty" hidden>該当する品目がありません</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="payModal" class="modal" hidden>
+    <div class="pay-card" role="dialog" aria-labelledby="payTitle">
+      <div class="pay-toolbar">
+        <button type="button" class="secondary-btn js-close-pay">← 戻る</button>
+        <h2 id="payTitle">会計</h2>
+      </div>
+      <div class="pay-card-body" id="payCardBody">
+      <p class="pay-total-label">合計</p>
+      <strong id="payTotal" class="pay-total">¥0</strong>
+      <div id="payMethodsSection" class="pay-methods-section">
+        <p class="pay-step-hint">支払い方法を選ぶ</p>
+        <div id="payMethods" class="pay-methods"></div>
+      </div>
+      <div id="payMethodBadge" class="pay-method-badge" hidden>
+        <span>支払い</span>
+        <strong id="payMethodBadgeName"></strong>
+      </div>
+      <button type="button" id="changePayMethodBtn" class="secondary-btn pay-change-method" hidden>支払いを選び直す</button>
+
+      <div id="cashPanel" hidden>
+        <div class="cash-display">
+          <div><span>お預かり</span><strong id="cashReceived">¥0</strong></div>
+          <div><span>おつり</span><strong id="cashChange">¥0</strong></div>
+        </div>
+        <p id="cashHint" class="cash-hint">電卓で預かり金額を入れてください</p>
+        <div class="quick-cash">
+          <button type="button" data-cash-quick="exact">ちょうど</button>
+          <button type="button" data-cash-quick="1000">1,000</button>
+          <button type="button" data-cash-quick="5000">5,000</button>
+          <button type="button" data-cash-quick="10000">10,000</button>
+        </div>
+        <div class="calc-grid" id="calcGrid">
+          <button type="button" data-calc="7">7</button>
+          <button type="button" data-calc="8">8</button>
+          <button type="button" data-calc="9">9</button>
+          <button type="button" data-calc="4">4</button>
+          <button type="button" data-calc="5">5</button>
+          <button type="button" data-calc="6">6</button>
+          <button type="button" data-calc="1">1</button>
+          <button type="button" data-calc="2">2</button>
+          <button type="button" data-calc="3">3</button>
+          <button type="button" data-calc="clear">C</button>
+          <button type="button" data-calc="0">0</button>
+          <button type="button" data-calc="back">←</button>
+        </div>
+      </div>
+
+      <div id="cashlessPanel" hidden>
+        <p id="cashlessText" class="cashless-text"></p>
+      </div>
+      </div>
+      <div class="pay-footer">
+        <button type="button" class="secondary-btn js-close-pay pay-footer-back">戻る</button>
+        <button type="button" id="confirmPayBtn" class="primary-btn pay-footer-confirm" disabled>支払い方法を選んでください</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="orderModal" class="modal" hidden>
+    <div class="modal-card">
+      <p>受注番号</p>
+      <strong id="issuedNumber">1</strong>
+      <p id="issuedTotal"></p>
+      <p id="issuedPay"></p>
+      <button type="button" id="closeModalBtn" class="primary-btn">次のお客へ</button>
+    </div>
+  </div>
+
+  <div id="installHelpModal" class="modal" hidden>
+    <div class="modal-card install-help-card">
+      <h2>ホーム画面に追加（iPhone）</h2>
+      <ol class="install-help-steps">
+        <li>iPhone では <strong>Safari</strong> でこのページを開きます</li>
+        <li>下の <strong>共有</strong> ボタン（□↑）をタップ</li>
+        <li><strong>ホーム画面に追加</strong> を選び、追加を押します</li>
+      </ol>
+      <p class="install-help-note">追加後はホーム画面のアイコンから「おかいけい」を開けます（アドレスバーなしで使えます）。</p>
+      <button type="button" id="closeInstallHelpBtn" class="primary-btn">OK</button>
+    </div>
+  </div>
+
+  <script src="auth/asset.php?file=app.js&amp;v=39"></script>
+</body>
+</html>

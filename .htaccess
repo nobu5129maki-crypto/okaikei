@@ -1,7 +1,24 @@
+AddHandler application/x-httpd-php8.2 .php
 AddType application/manifest+json .webmanifest
 
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /okaikei/
+
+  RewriteRule ^index\.html$ index.php [R=302,L]
+  RewriteRule ^app\.html$ - [F,L]
+
+  RewriteRule ^(login\.html|login\.css|login\.js|manifest\.webmanifest|service-worker\.js)$ - [L]
+  RewriteRule ^icons/ - [L]
+  RewriteRule ^auth/(login|logout|me|asset)\.php$ - [L]
+
+  RewriteRule ^app\.(js|css)$ auth/asset.php?file=$1 [L,QSA]
+
+  DirectoryIndex index.php login.html
+</IfModule>
+
 <IfModule mod_headers.c>
-  <FilesMatch "\.(html|css|js)$">
+  <FilesMatch "\.(html|css|js|php)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
     Header set Pragma "no-cache"
     Header set Expires "0"

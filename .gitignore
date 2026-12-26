@@ -8,3 +8,6 @@ Thumbs.db
 *.key
 *rsa*
 commitmsg.txt
+okaikei-config.php
+okaikei-purchaser-credentials.txt
+**/okaikei-purchaser-credentials.txt

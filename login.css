@@ -1,0 +1,173 @@
+:root {
+  --bg: #f4efe6;
+  --ink: #1b2454;
+  --muted: #6d675c;
+  --card: #fffdf8;
+  --line: #e4d9c8;
+  --gold: #e0a24a;
+  --danger: #c44536;
+  --shadow: 0 10px 30px rgba(27, 36, 84, 0.08);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.primary-btn, .secondary-btn, .text-btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-weight: 800;
+  font: inherit;
+}
+.primary-btn { background: var(--ink); color: white; width: 100%; }
+.secondary-btn { background: #efe6d6; color: var(--ink); }
+
+body.login-page {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.login-shell {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 20px 16px 32px;
+}
+
+.login-brand {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.login-brand h1 {
+  margin: 10px 0 4px;
+  font-size: 1.6rem;
+}
+
+.login-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.login-shell .card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+
+.login-shell h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.login-install-text,
+.login-note {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.login-install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.login-install-actions .primary-btn,
+.login-install-actions .secondary-btn {
+  width: auto;
+  flex: 1;
+  min-width: 140px;
+}
+
+.login-install-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.login-form label {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.login-form input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.password-wrap {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.password-wrap input {
+  flex: 1;
+  margin-top: 6px;
+}
+
+.password-toggle {
+  align-self: flex-end;
+  margin-bottom: 2px;
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+
+.login-error {
+  margin: 0 0 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fde8e4;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.login-error[hidden] {
+  display: none;
+}
+
+.login-page .modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(27, 36, 84, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.login-page .modal[hidden] {
+  display: none;
+}
+
+.modal-card {
+  background: white;
+  border-radius: 24px;
+  padding: 28px 22px;
+  width: min(400px, 100%);
+}
+.install-help-card { text-align: left; }
+.install-help-card h2 { margin: 0 0 12px; font-size: 1.15rem; text-align: center; }
+.install-help-steps { margin: 0 0 12px; padding-left: 1.2rem; line-height: 1.55; }
+.install-help-note { margin: 0 0 16px; font-size: 0.88rem; color: var(--muted); }
