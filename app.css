@@ -678,6 +678,36 @@ body.is-checkout-open #view-order.is-active {
 #view-order .view-back-btn { display: none; }
 .pay-total-label { margin: 12px 0 0; color: var(--muted); }
 .pay-total { display: block; font-size: 2.4rem; margin-bottom: 12px; }
+.pay-step-hint {
+  margin: 0 0 8px;
+  font-weight: 800;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.pay-methods-section { margin-bottom: 4px; }
+.pay-method-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #eef1fb;
+  border: 1px solid #c8d0ef;
+}
+.pay-method-badge span { color: var(--muted); font-size: 0.85rem; font-weight: 700; }
+.pay-method-badge strong { font-size: 1.25rem; }
+.pay-card-body.is-pay-cash .pay-total,
+.pay-card-body.is-pay-cashless .pay-total {
+  font-size: 1.65rem;
+  margin-bottom: 6px;
+}
+.pay-card-body.is-pay-cash .pay-total-label,
+.pay-card-body.is-pay-cashless .pay-total-label {
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
+.pay-card-body.is-pay-cash .pay-method-badge { display: none; }
 .pay-methods {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -708,6 +738,54 @@ body.is-checkout-open #view-order.is-active {
 .cash-display span { display: block; color: var(--muted); font-size: 0.82rem; }
 .cash-display strong { display: block; font-size: 1.65rem; margin-top: 4px; }
 .cash-display strong.is-typing { font-size: 1.85rem; color: var(--ink); }
+.pay-card-body.is-pay-cash .cash-display {
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.pay-card-body.is-pay-cash .cash-display div {
+  padding: 14px 16px;
+  background: #fff;
+  border: 2px solid var(--line);
+}
+.pay-card-body.is-pay-cash .cash-display div:last-child {
+  border-color: #dccfb8;
+  background: #fff9ed;
+}
+.pay-card-body.is-pay-cash .cash-display span {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.pay-card-body.is-pay-cash #cashReceived {
+  font-size: 2.35rem;
+  line-height: 1.1;
+}
+.pay-card-body.is-pay-cash #cashReceived.is-typing {
+  font-size: 2.55rem;
+}
+.pay-card-body.is-pay-cash #cashChange {
+  font-size: 2.65rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.pay-card-body.is-pay-cash #cashChange.is-ready {
+  font-size: 3rem;
+  color: var(--ok);
+}
+.pay-card-body.is-pay-cash #cashChange.is-short {
+  color: var(--danger);
+}
+.pay-card-body.is-pay-cash .cash-hint {
+  font-size: 1.05rem;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.pay-card-body.is-pay-cashless .cashless-text {
+  font-size: 1.12rem;
+  padding: 20px 16px;
+  margin-top: 4px;
+}
+.pay-card-body.is-pay-cashless .pay-change-method { margin-top: 0; }
 .cash-hint { min-height: 1.4em; color: var(--muted); margin: 0 0 8px; }
 .cash-hint.is-short { color: var(--danger); font-weight: 700; }
 .cash-hint.is-ok { color: var(--ok); font-weight: 700; }

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/okaikei-iphone-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/okaikei-android-192.png" />
-  <link rel="stylesheet" href="app.css?v=26" />
+  <link rel="stylesheet" href="app.css?v=27" />
   <title>おかいけい</title>
 </head>
 <body>
@@ -230,10 +230,17 @@
         <button type="button" class="secondary-btn js-close-pay">← 戻る</button>
         <h2 id="payTitle">会計</h2>
       </div>
-      <div class="pay-card-body">
+      <div class="pay-card-body" id="payCardBody">
       <p class="pay-total-label">合計</p>
       <strong id="payTotal" class="pay-total">¥0</strong>
-      <div id="payMethods" class="pay-methods"></div>
+      <div id="payMethodsSection" class="pay-methods-section">
+        <p class="pay-step-hint">支払い方法を選ぶ</p>
+        <div id="payMethods" class="pay-methods"></div>
+      </div>
+      <div id="payMethodBadge" class="pay-method-badge" hidden>
+        <span>支払い</span>
+        <strong id="payMethodBadgeName"></strong>
+      </div>
       <button type="button" id="changePayMethodBtn" class="secondary-btn pay-change-method" hidden>支払いを選び直す</button>
 
       <div id="cashPanel" hidden>
@@ -298,6 +305,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=26"></script>
+  <script src="app.js?v=27"></script>
 </body>
 </html>

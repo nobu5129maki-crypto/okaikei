@@ -1622,17 +1622,35 @@ function renderCheckout() {
     btn.classList.toggle("is-active", btn.dataset.pay === checkout.method);
   });
 
+  const payBody = document.getElementById("payCardBody");
+  const payTitle = document.getElementById("payTitle");
+  const methodsSection = document.getElementById("payMethodsSection");
+  const methodBadge = document.getElementById("payMethodBadge");
+  const methodBadgeName = document.getElementById("payMethodBadgeName");
   const cashPanel = document.getElementById("cashPanel");
   const cashlessPanel = document.getElementById("cashlessPanel");
   const confirmBtn = document.getElementById("confirmPayBtn");
   const changePayBtn = document.getElementById("changePayMethodBtn");
+
+  if (payBody) {
+    payBody.classList.toggle("is-pay-pick", !pay);
+    payBody.classList.toggle("is-pay-cash", Boolean(pay && pay.cash));
+    payBody.classList.toggle("is-pay-cashless", Boolean(pay && !pay.cash));
+  }
+  if (payTitle) payTitle.textContent = pay ? `${pay.label}` : "会計";
+  if (methodsSection) methodsSection.hidden = Boolean(pay);
+  if (methodBadge) methodBadge.hidden = !pay;
+  if (methodBadgeName && pay) methodBadgeName.textContent = pay.label;
+  if (changePayBtn) changePayBtn.hidden = !pay;
+
   cashPanel.hidden = !(pay && pay.cash);
   cashlessPanel.hidden = !(pay && !pay.cash);
-  if (changePayBtn) changePayBtn.hidden = !pay;
 
   if (!pay) {
     confirmBtn.disabled = true;
     confirmBtn.textContent = "支払い方法を選んでください";
+    const changeElReset = document.getElementById("cashChange");
+    if (changeElReset) changeElReset.classList.remove("is-ready", "is-short");
     return;
   }
 
@@ -1642,7 +1660,10 @@ function renderCheckout() {
     const receivedEl = document.getElementById("cashReceived");
     receivedEl.textContent = yen(received);
     receivedEl.classList.toggle("is-typing", Boolean(checkout.cashInput));
-    document.getElementById("cashChange").textContent = yen(Math.max(0, change));
+    const changeEl = document.getElementById("cashChange");
+    changeEl.textContent = yen(Math.max(0, change));
+    changeEl.classList.toggle("is-ready", Boolean(checkout.cashInput && change >= 0));
+    changeEl.classList.toggle("is-short", Boolean(checkout.cashInput && change < 0));
     const hint = document.getElementById("cashHint");
     if (!checkout.cashInput) {
       hint.textContent = "電卓で預かり金額を入れてください";
