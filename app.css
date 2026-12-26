@@ -119,9 +119,22 @@ body {
   background: #fff4dc;
   border: 1px solid #e0c27b;
 }
-.today-menu-banner-btn,
-.today-menu-link {
-  flex-shrink: 0;
+.today-menu-banner.is-actionable {
+  cursor: pointer;
+}
+.today-menu-banner.is-actionable:active {
+  opacity: 0.92;
+}
+.today-menu-hint {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.today-menu-banner.is-warn .today-menu-hint {
+  color: var(--ink);
 }
 .today-menu-extra {
   display: block;

@@ -683,28 +683,47 @@ function renderTodayMenuBanner() {
   const board = todayBoard();
   const visibleCount = visibleDailyItems().length;
   const published = isTodayMenuPublished();
-  if (visibleCount === 0) {
-    el.hidden = false;
-    el.className = "today-menu-banner is-warn";
-    el.innerHTML = `${formatBoardDateLabel(board.date)}のメニューがまだありません。<button type="button" class="text-btn today-menu-link" data-goto-menu>メニュー画面で設定</button>`;
-    return;
-  }
-  el.hidden = false;
-  el.className = published ? "today-menu-banner is-ok" : "today-menu-banner is-warn";
-  const pubText = published
-    ? "公開済み"
-    : "未公開（受付では出ますが、メニュー画面で「公開」を推奨）";
   const extra = dayChangeNotice ? `<span class="today-menu-extra">${escapeHtml(dayChangeNotice)}</span>` : "";
   const orderFlash = orderTabNotice
     ? `<span class="today-menu-flash">${escapeHtml(orderTabNotice)}</span>`
     : "";
+
+  if (visibleCount === 0) {
+    el.hidden = false;
+    el.className = "today-menu-banner is-warn is-actionable";
+    el.innerHTML = `
+      ${orderFlash}
+      <span><strong>${formatBoardDateLabel(board.date)}</strong> ／ 献立が未設定です</span>
+      ${extra}
+      <span class="today-menu-hint">タップして「献立」で設定</span>
+    `;
+    if (dayChangeNotice) dayChangeNotice = null;
+    return;
+  }
+
+  el.hidden = false;
+  el.className = published
+    ? "today-menu-banner is-ok"
+    : "today-menu-banner is-warn is-actionable";
+  const pubText = published ? "公開済み" : "未公開";
+  const hint = published
+    ? ""
+    : `<span class="today-menu-hint">タップして「献立」で確認・公開</span>`;
   el.innerHTML = `
     ${orderFlash}
-    <span><strong>${formatBoardDateLabel(board.date)}のメニュー</strong> ／ ${visibleCount}品 ／ ${pubText}</span>
+    <span><strong>${formatBoardDateLabel(board.date)}の献立</strong> ／ ${visibleCount}品 ／ ${pubText}</span>
     ${extra}
-    <button type="button" class="secondary-btn today-menu-banner-btn" data-goto-menu>献立を編集</button>
+    ${hint}
   `;
   if (dayChangeNotice) dayChangeNotice = null;
+}
+
+function openDailyTabFromBanner() {
+  switchView("menu");
+  renderDailyBoard();
+  window.requestAnimationFrame(() => {
+    document.querySelector(".daily-board-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
 
 function renderDailyBoard() {
@@ -860,7 +879,7 @@ function stockClass(menu) {
 }
 
 function viewTitle(name) {
-  const map = { order: "受付", kitchen: "厨房", sales: "売上", menu: "メニュー" };
+  const map = { order: "受付", kitchen: "厨房", sales: "売上", menu: "献立" };
   return map[name] ? `おかいけい ${map[name]}` : "おかいけい";
 }
 
@@ -2071,13 +2090,13 @@ document.getElementById("copyYesterdayBtn")?.addEventListener("click", copyYeste
 document.getElementById("publishTodayMenuBtn")?.addEventListener("click", publishTodayMenu);
 document.getElementById("loadAllMastersBtn")?.addEventListener("click", loadAllMastersIntoToday);
 
-document.addEventListener("click", (event) => {
-  const goto = event.target.closest("[data-goto-menu]");
-  if (goto) {
-    switchView("menu");
-    document.getElementById("view-menu")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-});
+const todayMenuBannerEl = document.getElementById("todayMenuBanner");
+if (todayMenuBannerEl) {
+  todayMenuBannerEl.addEventListener("click", () => {
+    if (!todayMenuBannerEl.classList.contains("is-actionable")) return;
+    openDailyTabFromBanner();
+  });
+}
 
 document.getElementById("largePriceInput").addEventListener("change", (event) => {
   state.largePrice = Math.max(0, Number(event.target.value) || 0);
