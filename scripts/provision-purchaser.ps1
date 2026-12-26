@@ -20,7 +20,13 @@ function New-RandomPassword([int]$Length = 12) {
   -join ((1..$Length) | ForEach-Object { $chars[(Get-Random -Maximum $chars.Length)] })
 }
 
-$loginId = "okai-" + (Get-Random -Minimum 1000 -Maximum 10000)
+function New-LoginId() {
+  $chars = "abcdefghjkmnpqrstuvwxyz23456789"
+  $suffix = -join ((1..6) | ForEach-Object { $chars[(Get-Random -Maximum $chars.Length)] })
+  return "okai" + $suffix
+}
+
+$loginId = New-LoginId
 $plainPassword = New-RandomPassword 12
 
 $key = Join-Path $env:TEMP "okaikei-prov-$([Guid]::NewGuid().ToString('N')).key"
