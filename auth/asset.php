@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
 
-okaikei_require_session();
+if (!okaikei_is_authenticated()) {
+    http_response_code(401);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo 'Unauthorized';
+    exit;
+}
 
 $file = (string)($_GET['file'] ?? '');
 $allowed = [

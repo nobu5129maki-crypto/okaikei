@@ -10,7 +10,7 @@ AddType application/manifest+json .webmanifest
 
   RewriteRule ^(login\.html|login\.css|login\.js|manifest\.webmanifest|service-worker\.js)$ - [L]
   RewriteRule ^icons/ - [L]
-  RewriteRule ^auth/(login|logout|me)\.php$ - [L]
+  RewriteRule ^auth/(login|logout|me|asset)\.php$ - [L]
 
   RewriteRule ^app\.(js|css)$ auth/asset.php?file=$1 [L,QSA]
 
